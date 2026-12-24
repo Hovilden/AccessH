@@ -1,0 +1,53 @@
+AccessH 0.14.1 - Licencias de terceros
+======================================
+
+AccessH es un proyecto independiente creado por Hovilden y distribuido bajo
+licencia MIT (ver LICENSE.txt). Incluye y utiliza componentes de terceros que
+conservan sus propias licencias y avisos de copyright:
+
+1. Tauri 2 y tauri-build
+   Licencia MIT / Apache-2.0. Copyright (c) Tauri Programme within The Commons
+   Conservancy. https://github.com/tauri-apps/tauri
+
+2. Plugins oficiales de Tauri
+   - tauri-plugin-dialog
+   - tauri-plugin-global-shortcut
+   - tauri-plugin-single-instance
+   Licencia MIT / Apache-2.0. https://github.com/tauri-apps/plugins-workspace
+
+3. WebView2 Runtime (Microsoft Edge WebView2)
+   Componente del sistema operativo Windows propiedad de Microsoft Corporation;
+   se usa como motor de renderizado de la interfaz. Sujeto a los términos de
+   Microsoft.
+
+4. Rust y bibliotecas de Rust
+   - serde, serde_json (MIT / Apache-2.0)
+   - tokio (MIT)
+   - open (MIT)
+   - url (MIT / Apache-2.0)
+   - base64 (MIT / Apache-2.0)
+   - windows (MIT / Apache-2.0)
+   - winreg (MIT)
+   - regex (MIT / Apache-2.0)
+   - y sus dependencias transitivas listadas en src-tauri/Cargo.lock y
+     app-launcher/Cargo.lock.
+   Cada crate conserva su licencia en su propio repositorio.
+
+5. Tipografía Manrope
+   Copyright (c) Mikhail Sharanda. Distribuida bajo SIL Open Font License 1.1.
+   El texto completo de la licencia está en src/assets/fonts/Manrope-OFL.txt.
+   Se incluye empaquetada para que la interfaz funcione sin conexión a internet.
+
+6. app-launcher (crate local de este repositorio)
+   Licencia MIT. Sistema de detección de aplicaciones instaladas, extracción
+   de iconos y lanzamiento de apps en Windows.
+
+7. Marcas y servicios mencionados
+   Windows, Microsoft Store, Xbox, Steam, Epic Games y cualquier otra marca o
+   servicio mencionado son propiedad de sus respectivos titulares. AccessH no
+   está afiliado, patrocinado ni respaldado por ellos.
+
+Los iconos que AccessH muestra de cada aplicación se extraen de los programas
+instalados en el equipo del usuario (o son elegidos por el usuario) y son
+propiedad de sus respectivos autores. La papelera de reciclaje y los iconos
+del sistema se obtienen de Windows.

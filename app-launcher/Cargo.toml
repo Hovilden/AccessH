@@ -1,0 +1,22 @@
+[package]
+name = "app-launcher"
+version = "0.2.0"
+edition = "2021"
+description = "Detección de aplicaciones instaladas (Steam, Epic, Microsoft Store, Menú Inicio, Registro), extracción de íconos y lanzamiento de apps en Windows. Independiente de Tauri."
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+base64 = "0.22"
+open = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+] }

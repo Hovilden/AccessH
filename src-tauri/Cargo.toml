@@ -1,0 +1,46 @@
+[package]
+name = "accessh"
+version = "0.14.1"
+description = "AccessH - Launcher moderno y ligero para Windows"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "accessh_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Nota de seguridad: la feature "devtools" NO se activa, así las herramientas de
+# desarrollo solo existen en compilaciones debug y no quedan expuestas en release.
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time"] }
+open = "5"
+url = "2"
+base64 = "0.22"
+# Sistema aislado de detección/lanzamiento de apps (ver ../app-launcher)
+app-launcher = { path = "../app-launcher" }
+
+[target.'cfg(windows)'.dependencies]
+# API nativas para el difuminado real del fondo translúcido (captura GDI) y
+# para traer la ventana al frente desde la bandeja (misma versión que Crimson.Hov).
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = "s"
+strip = true

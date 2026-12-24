@@ -1,0 +1,81 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    ACCESSH — GUÍA DE ICONOS Y ASSETS                       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Todos los archivos van en la carpeta:
+  AccessH/assets/
+
+─────────────────────────────────────────────────────────────────────────────
+ HERRAMIENTA RECOMENDADA PARA CREAR ICONOS .ICO
+─────────────────────────────────────────────────────────────────────────────
+
+  https://www.icoconvert.com/  (gratuito, genera múltiples resoluciones)
+  https://convertico.com/       (alternativa)
+  https://www.img2ico.net/      (otra opción simple)
+
+  Cuando subas una imagen, marcá TODAS las resoluciones:
+    ✓ 16x16
+    ✓ 24x24
+    ✓ 32x32
+    ✓ 48x48
+    ✓ 64x64
+    ✓ 128x128
+    ✓ 256x256
+
+  Esto asegura que Windows use la resolución correcta en cada contexto.
+
+─────────────────────────────────────────────────────────────────────────────
+ ÍCONO PRINCIPAL DE LA APLICACIÓN (ventana + instalador)
+─────────────────────────────────────────────────────────────────────────────
+
+  Archivo : assets/icon.ico
+  Tamaño  : .ico con resoluciones 16, 32, 48, 64, 128, 256
+  Uso     : Ícono de la ventana principal y del ejecutable
+
+  Archivo : assets/icon.png
+  Tamaño  : 256x256 px (PNG)
+  Uso     : Fallback si no hay .ico
+
+─────────────────────────────────────────────────────────────────────────────
+ ÍCONO DE LA BANDEJA DEL SISTEMA (tray)
+─────────────────────────────────────────────────────────────────────────────
+
+  Archivo : assets/tray-icon.ico
+  Tamaño  : .ico con resoluciones 16, 24, 32
+  Uso     : Ícono en la bandeja inferior derecha de Windows
+
+  IMPORTANTE: El tray se usa en 16x16. Usá un diseño simple y con buen
+  contraste, idealmente monocromo o de pocos colores.
+
+  Archivo : assets/tray-icon.png
+  Tamaño  : 32x32 px (PNG) — se escala a 16x16 automáticamente
+  Uso     : Alternativa al .ico del tray
+
+─────────────────────────────────────────────────────────────────────────────
+ NOTAS ADICIONALES
+─────────────────────────────────────────────────────────────────────────────
+
+  • Los íconos de las APLICACIONES que agregues se extraen automáticamente
+    de los archivos .exe o .lnk del sistema. No necesitás proveer nada
+    para ellos.
+
+  • Si alguna app no carga su ícono, el espacio queda vacío (sin emoji,
+    sin placeholder). Esto es intencional según tu preferencia.
+
+  • Para el ícono de AccessH en sí, podés usar el logo que más te guste
+    con los colores #840000 (rojo oscuro) sobre fondo #0d0d0d (negro).
+
+─────────────────────────────────────────────────────────────────────────────
+ ESTRUCTURA FINAL DE CARPETA ASSETS
+─────────────────────────────────────────────────────────────────────────────
+
+  AccessH/
+  └── assets/
+      ├── icon.ico          ← ícono principal (.ico multi-resolución)
+      ├── icon.png          ← ícono principal (.png 256x256, opcional)
+      ├── tray-icon.ico     ← ícono bandeja  (.ico 16/24/32)
+      └── tray-icon.png     ← ícono bandeja  (.png 32x32, opcional)
+
+  El código buscará primero el .ico, luego el .png como fallback.
+
+═══════════════════════════════════════════════════════════════════════════════
