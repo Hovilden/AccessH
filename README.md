@@ -6,26 +6,30 @@ instalado (Menú Inicio, Registro, Steam, Epic Games, Microsoft Store, Xbox),
 lo organiza en un grid con carpetas y funciones, y lo abre con un clic, con un
 atajo global o desde la bandeja del sistema.
 
-> Versión actual: **0.14.3** — ver [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md),
-> [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md) y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
+> Versión actual: **0.14.4** — ver [CAMBIOS_0.14.4.md](./CAMBIOS_0.14.4.md),
+> [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md), [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md)
+> y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
 
 ![AccessH](docs/screenshots/main.png)
 
-## Novedades principales de 0.14.3
+## Novedades principales de 0.14.4
 
-- **Fondo translúcido fluido al mover la ventana**: la captura del escritorio
-  se recoloca en cada frame (parallax a 60 fps) para que lo de atrás quede
-  "pegado" en su sitio real, y se vuelve a capturar de inmediato (~30 veces
-  por segundo durante el arrastre) con un colchón de 420 ms tras soltar.
-- **Capturas más livianas**: el tamaño y el margen se adaptan al difuminado
-  (con blur 12 el peso baja ~50 %, de ~367 KB a ~182 KB), acelerando el viaje
-  IPC y la primera captura en frío (~44 ms).
-- **Base 0.14.2**: configuración centrada con pestañas (General,
-  Personalización, Apariencia y Acerca de AccessH), gatito de donación con
-  menú Ko-fi / PayPal y opción "Ocultar publicidad", transparencia inmediata
-  con precarga al elegir "Translúcido", y todo lo de 0.14.1 (perfiles de
-  color, fondos con imagen/translúcido, animaciones, seguridad, instancia
-  única y papelera nativa).
+- **Fondo translúcido siempre fluido**: con el contenido de atrás cambiando
+  solo (fondos animados, video, ventanas moviéndose) la captura se actualiza
+  continuamente, hasta ~50 fps reales de salida (medido 51,5 fps con un fondo
+  animado a 60 fps), sin cortes.
+- **Nuevo ajuste "Rendimiento del fondo"** en Personalización → Fondo (visible
+  en modo Translúcido): **Fluido** (por defecto, máxima fluidez), **Equilibrado**
+  (~10 actualizaciones/s) y **Ahorro** (~4 actualizaciones/s). Al mover o
+  redimensionar la ventana todos mantienen el parallax a 60 fps y la captura
+  bajo demanda.
+- **Captura más rápida y liviana**: ahora usa BitBlt 1:1 a un DIB + reducción
+  por promedio de bloques en Rust (en vez de StretchBlt desde el DC de
+  pantalla) y, si el escritorio no cambió, devuelve una respuesta mínima sin
+  base64 ni imagen (menos CPU, IPC y decodificación).
+- **Base 0.14.3/0.14.2**: parallax a 60 fps al mover la ventana, configuración
+  centrada con pestañas, gatito de donación, transparencia inmediata con
+  precarga y todas las funciones de 0.14.1.
 
 ## Funciones
 
@@ -58,6 +62,10 @@ atajo global o desde la bandeja del sistema.
 |---|---|
 | ![Gatito de donación](docs/screenshots/cat.png) | ![Translúcido](docs/screenshots/translucent.png) |
 
+| Rendimiento del fondo (Personalización → Fondo) |
+|---|
+| ![Rendimiento del fondo](docs/screenshots/rendimiento.png) |
+
 ## Descargar e instalar
 
 Los instaladores se publican en
@@ -65,9 +73,9 @@ Los instaladores se publican en
 
 | Archivo | Descripción |
 |---|---|
-| `AccessH_0.14.3_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
-| `AccessH_0.14.3_x64_en-US.msi` | Instalador MSI (Windows Installer) |
-| `AccessH_0.14.3_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
+| `AccessH_0.14.4_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
+| `AccessH_0.14.4_x64_en-US.msi` | Instalador MSI (Windows Installer) |
+| `AccessH_0.14.4_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
 | `SHA256SUMS.txt` | Hashes SHA-256 de los archivos anteriores |
 
 > AccessH pide privilegios de administrador al ejecutarse (igual que la
@@ -118,8 +126,9 @@ AccessH/
 ├─ tests/                Pruebas de Node (utilidades, i18n, seguridad estática)
 ├─ docs/screenshots/     Capturas para el README
 ├─ SECURITY.md           Modelo de seguridad
-├─ CAMBIOS_0.14.3.md     Notas de la versión actual
-├─ CAMBIOS_0.14.2.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.4.md     Notas de la versión actual
+├─ CAMBIOS_0.14.3.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.2.md
 ├─ CAMBIOS_0.14.1.md
 └─ THIRD_PARTY_LICENSES.txt
 ```

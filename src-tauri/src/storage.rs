@@ -24,6 +24,7 @@ pub fn default_data() -> Value {
             "bgImageBrightness": 100,
             "bgTransparency": 12,
             "bgBlur": 8,
+            "bgPerf": "high",
             "animations": true,
             "iconSize": 64,
             "borderWidth": 2,
@@ -185,5 +186,6 @@ mod tests {
         assert_eq!(s["animations"], true);
         assert_eq!(s["bgTransparency"], 12);
         assert_eq!(s["bgBlur"], 8);
+        assert_eq!(s["bgPerf"], "high");
     }
 }

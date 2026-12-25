@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// AccessH 0.14.3 · lógica del frontend (vanilla JS, sin scripts inline)
+// AccessH 0.14.4 · lógica del frontend (vanilla JS, sin scripts inline)
 //
 // Secciones:
 //   1. Utilidades y estado          6. Ventana de carpeta flotante
@@ -26,12 +26,13 @@
   const css = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ── 1. Constantes y estado ────────────────────────────────────────────────
-  let APP_VERSION = '0.14.3';
+  let APP_VERSION = '0.14.4';
   let LANG = localStorage.getItem('accessh-lang') === 'en' ? 'en' : 'es';
   const t = (key) => tr(LANG, key);
 
   const PROFILES = ['original', 'midnight', 'amethyst', 'rosewood', 'ember', 'forest', 'abyss', 'amber', 'creeper'];
   const BG_MODES = ['solid', 'image', 'translucent'];
+  const BG_PERFS = ['high', 'balanced', 'low'];
   const ALIGNS = ['left', 'center', 'right'];
   const FW_STYLES = ['none', 'border', 'dot', 'header', 'windowbg'];
   const FS_STYLES = ['none', 'border', 'header', 'windowbg'];
@@ -40,7 +41,7 @@
   const DEFAULT_SETTINGS = {
     accentColor: '#840000', bgColor: '#0d0d0d', customBg: false,
     colorProfile: 'original', uiBrightness: 100,
-    bgMode: 'solid', bgImage: '', bgImageBrightness: 100, bgTransparency: 12, bgBlur: 8,
+    bgMode: 'solid', bgImage: '', bgImageBrightness: 100, bgTransparency: 12, bgBlur: 8, bgPerf: 'high',
     animations: true,
     iconSize: 64, borderWidth: 2, showNames: true, showBadges: true, hideBloatware: true,
     gridAlign: 'left', fwGridAlign: 'left',
@@ -130,6 +131,7 @@
     s.bgImageBrightness = U.clampInt(s.bgImageBrightness, 20, 150, 100);
     s.bgTransparency = U.clampInt(s.bgTransparency, 0, 85, 12);
     s.bgBlur = U.clampInt(s.bgBlur, 0, 24, 8);
+    s.bgPerf = BG_PERFS.includes(s.bgPerf) ? s.bgPerf : 'high';
     s.animations = s.animations !== false;
     s.iconSize = U.clampInt(s.iconSize, 40, 96, 64);
     s.borderWidth = U.clampInt(s.borderWidth, 0, 6, 2);
@@ -246,6 +248,13 @@
     $('bg-opts').classList.toggle('show', mode !== 'solid');
     $('bg-image-bright-row').style.display = mode === 'image' ? '' : 'none';
     txt('bg-blur-hint', t(mode === 'translucent' ? 'bgBlurTranslucentHint' : 'bgBlurImageHint'));
+
+    // Rendimiento del fondo translúcido (solo aplica al modo translúcido)
+    const perf = BG_PERFS.includes(s.bgPerf) ? s.bgPerf : 'high';
+    const perfRow = $('bg-perf-row');
+    if (perfRow) perfRow.style.display = mode === 'translucent' ? '' : 'none';
+    document.querySelectorAll('#bg-perf-seg button').forEach((b) => b.classList.toggle('on', b.dataset.bgperf === perf));
+    txt('bg-perf-desc', t(perf === 'low' ? 'perfLowDesc' : perf === 'balanced' ? 'perfBalancedDesc' : 'perfHighDesc'));
 
     const has = U.isImageDataUrl(s.bgImage);
     const prev = $('bg-prev');
@@ -370,6 +379,10 @@
     // detrás sin esperar a la siguiente captura.
     let baseLeft = 0, baseTop = 0, capX = 0, capY = 0, capW = 0, capH = 0;
     let lastLeft = null, lastTop = null, rafId = 0;
+    // Cadencia del modo "Fluido": solo si el escritorio lleva dos capturas
+    // seguidas sin cambiar se aplica una pausa mínima (~22 ms) para no encender
+    // la CPU. Si algo se mueve detrás (fondo animado), se captura sin pausa.
+    let lastFrameDone = 0, unchangedStreak = 0;
 
     function clearImg() {
       const el = $('tb-img');
@@ -423,20 +436,45 @@
       return true;
     }
 
+    // Próximo intervalo según el ajuste "Rendimiento del fondo":
+    //  - high ("Fluido"): sin pausa mientras el fondo cambia (~30 fps reales,
+    //    limitado por la tubería GDI+IPC+decodificación); si no cambia, se
+    //    sondea cada ~20 ms con respuestas mínimas (sin base64 ni IPC pesado).
+    //  - balanced ("Equilibrado"): ~10 capturas/s en reposo.
+    //  - low ("Ahorro"): ~4 capturas/s en reposo.
+    // Al mover/redimensionar (boost) todos pasan a capturar sin pausa.
     function scheduleNext() {
       if (mode === 'off') return;
-      clearTimeout(timer);
-      if (pending) {
-        pending = false;
-        timer = setTimeout(() => capture(gen), 0);
-        return;
-      }
+      clearTimeout(timer); timer = null;
       const now = performance.now();
       let delay;
-      if (now < boostUntil) delay = 0;            // moviendo/redimensionando: seguido
-      else if (now - loopStart < 1500) delay = 70; // arranque: refresco rápido
-      else delay = 250;                            // reposo
+      if (pending) {
+        pending = false;
+        delay = 0;
+      } else if (now < boostUntil) {
+        delay = 0; // moviendo/redimensionando: lo antes posible
+      } else if (mode === 'warm') {
+        delay = 180; // precarga: solo mantener una referencia fresca
+      } else {
+        const perf = (D.settings || {}).bgPerf || 'high';
+        const warming = now - loopStart < 1500;
+        if (perf === 'low') delay = warming ? 70 : 250;
+        else if (perf === 'balanced') delay = warming ? 45 : 95;
+        else delay = unchangedStreak >= 2 ? Math.max(0, 22 - (now - lastFrameDone)) : 0;
+      }
+      if (delay <= 0) {
+        // Microtarea en vez de setTimeout(0): evita el retardo mínimo de ~4 ms
+        // de los temporizadores anidados y da una cadencia más pareja.
+        Promise.resolve().then(() => capture(gen));
+        return;
+      }
       timer = setTimeout(() => capture(gen), delay);
+    }
+
+    /** Fuerza una captura inmediata (p. ej. al cambiar el rendimiento del fondo). */
+    function kick() {
+      if (mode !== 'live' && mode !== 'warm') return;
+      requestFrame();
     }
 
     function requestFrame() {
@@ -451,6 +489,7 @@
       if (busy) { pending = true; return; }
       busy = true;
       clearTimeout(timer); timer = null;
+      let sawUnchanged = false;
       try {
         // Siempre se mide #app (no #tb-clip): en la precarga "warm" la capa de
         // captura todavía está oculta por CSS y su rect sería 0×0.
@@ -462,33 +501,50 @@
             const iw = window.innerWidth, ih = window.innerHeight;
             const blur = U.clampInt((D.settings || {}).bgBlur, 0, 24, 8);
             const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1, blur);
-            if (my === gen && next && next.img && (mode === 'live' || mode === 'warm')) {
-              await new Promise((resolve) => {
-                const im = new Image();
-                im.onload = () => resolve();
-                im.onerror = () => resolve();
-                im.src = next.img;
-              });
-              if (my === gen) {
+            if (my === gen && next && (mode === 'live' || mode === 'warm')) {
+              if (next.unchanged && !next.img) {
+                // El escritorio de atrás no cambió: no se decodifica ni se toca
+                // la imagen; solo se actualiza la referencia de posición.
+                sawUnchanged = true;
                 const el = $('tb-img');
                 if (el) {
                   baseLeft = next.left; baseTop = next.top;
                   capX = sx; capY = sy; capW = iw; capH = ih;
-                  el.style.width = next.width + 'px';
-                  el.style.height = next.height + 'px';
-                  el.style.display = 'block';
-                  el.src = next.img;
-                  // Alinearla ya con la posición actual de la ventana (pudo
-                  // moverse durante la captura) antes de que se pinte.
                   lastLeft = null; lastTop = null;
                   applyPosition();
+                }
+              } else if (next.img) {
+                await new Promise((resolve) => {
+                  const im = new Image();
+                  im.onload = () => resolve();
+                  im.onerror = () => resolve();
+                  im.src = next.img;
+                });
+                if (my === gen) {
+                  const el = $('tb-img');
+                  if (el) {
+                    baseLeft = next.left; baseTop = next.top;
+                    capX = sx; capY = sy; capW = iw; capH = ih;
+                    el.style.width = next.width + 'px';
+                    el.style.height = next.height + 'px';
+                    el.style.display = 'block';
+                    el.src = next.img;
+                    // Alinearla ya con la posición actual de la ventana (pudo
+                    // moverse durante la captura) antes de que se pinte.
+                    lastLeft = null; lastTop = null;
+                    applyPosition();
+                  }
                 }
               }
             }
           }
         }
       } catch (_) { /* la próxima vuelta reintenta */ }
-      finally { busy = false; }
+      finally {
+        unchangedStreak = sawUnchanged ? unchangedStreak + 1 : 0;
+        lastFrameDone = performance.now();
+        busy = false;
+      }
       if (my === gen) scheduleNext();
     }
 
@@ -566,7 +622,7 @@
       begin('warm');
     }
 
-    return { setActive, prewarm, cancelWarm, stopLive };
+    return { setActive, prewarm, cancelWarm, stopLive, kick };
   })();
 
   function updateBackdrop() {
@@ -2316,7 +2372,7 @@
     const news = $('about-news');
     if (news) {
       news.innerHTML = '';
-      for (let i = 1; i <= 10; i++) {
+      for (let i = 1; i <= 11; i++) {
         const li = document.createElement('li');
         li.textContent = t('news' + i);
         news.appendChild(li);
@@ -2782,6 +2838,18 @@
     });
 
     // Modo de fondo
+    // Rendimiento del fondo translúcido: Fluido / Equilibrado / Ahorro
+    document.querySelectorAll('#bg-perf-seg button').forEach((b) => {
+      b.addEventListener('click', () => {
+        const v = BG_PERFS.includes(b.dataset.bgperf) ? b.dataset.bgperf : 'high';
+        if (D.settings.bgPerf === v) return;
+        D.settings.bgPerf = v;
+        updateBgUi();
+        Backdrop.kick();
+        saveCfg(true);
+      });
+    });
+
     document.querySelectorAll('#bg-mode-seg button').forEach((b) => {
       b.addEventListener('click', () => setBgMode(b.dataset.bgmode));
       if (b.dataset.bgmode === 'translucent') {

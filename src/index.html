@@ -104,7 +104,7 @@
       </div>
       <div class="cfg-head">
         <h2 class="config-modal-title" id="cfg-modal-title" data-i18n="settings">Configuración</h2>
-        <span class="cfg-ver-badge" id="cfg-ver">AccessH v0.14.3</span>
+        <span class="cfg-ver-badge" id="cfg-ver">AccessH v0.14.4</span>
       </div>
       <div class="tabs-edge" role="tablist" data-i18n-aria="settings">
         <button class="tab-edge active" type="button" role="tab" data-cfg-tab="general" aria-selected="true"><span data-i18n="tabGeneral">General</span></button>
@@ -327,6 +327,14 @@
                 <input type="range" class="slid" id="s-bg-blur" min="0" max="24" step="1" value="8" data-i18n-title="bgBlur">
               </div>
               <p class="s-desc seg-desc" id="bg-blur-hint"></p>
+              <div class="s-row s-col" id="bg-perf-row">
+                <div><div class="s-lbl" data-i18n="bgPerf">Rendimiento del fondo</div><div class="s-desc" id="bg-perf-desc"></div></div>
+                <div class="seg" id="bg-perf-seg" role="group" data-i18n-aria="bgPerf">
+                  <button type="button" data-bgperf="high" data-i18n="perfHigh">Fluido</button>
+                  <button type="button" data-bgperf="balanced" data-i18n="perfBalanced">Equilibrado</button>
+                  <button type="button" data-bgperf="low" data-i18n="perfLow">Ahorro</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -382,7 +390,7 @@
               <h2 id="about-title">Access<span>H</span></h2>
               <p data-i18n="aboutTagline">Tu lanzador de aplicaciones, rápido, ligero y a tu estilo.</p>
               <div class="about-meta">
-                <span class="about-chip accent" id="about-version">v0.14.3</span>
+                <span class="about-chip accent" id="about-version">v0.14.4</span>
                 <span class="about-chip" data-i18n="aboutCreatedBy">Creado por Hovilden</span>
                 <span class="about-chip" data-i18n="aboutStack">Tauri 2 + Rust</span>
                 <span class="about-chip" data-i18n="aboutIndependent">Proyecto independiente</span>

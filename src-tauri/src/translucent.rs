@@ -8,7 +8,7 @@
 //!    `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` mientras el modo
 //!    translúcido con difuminado está activo (se limpia al apagarlo).
 //! 2. Cada tanto se toma una captura reducida de la pantalla justo detrás de
-//!    la ventana (`StretchBlt`/`GetDIBits` a un BMP chico) y se devuelve como
+//!    la ventana (BitBlt a un DIB y reducción por bloques a un BMP chico) y se devuelve como
 //!    data URL. Como la ventana está excluida, la captura muestra lo que hay
 //!    detrás de verdad (escritorio, otras ventanas).
 //! 3. El frontend muestra esa captura debajo del tinte de la app y le aplica
@@ -18,11 +18,13 @@
 //! difuminado es mayor que 0 y la ventana está visible; al ocultarse se pausa.
 
 use serde::Serialize;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 #[derive(Serialize)]
 pub struct BackdropFrame {
     /// Imagen BMP reducida como data URL (`data:image/bmp;base64,...`).
+    /// Va vacía cuando `unchanged` es `true` (se reutiliza la anterior).
     pub img: String,
     /// Posición y tamaño de la captura en píxeles CSS, relativos a la
     /// esquina superior izquierda del panel translúcido.
@@ -30,6 +32,21 @@ pub struct BackdropFrame {
     pub top: f64,
     pub width: f64,
     pub height: f64,
+    /// `true` si los píxeles capturados son idénticos a la última captura
+    /// enviada: el frontend conserva la imagen y se ahorra base64 + IPC + decodificación.
+    pub unchanged: bool,
+}
+
+/// Última captura enviada al frontend: (hash FNV-1a de los píxeles, tamaño, data URL).
+static LAST_FRAME: Mutex<Option<(u64, usize, String)>> = Mutex::new(None);
+
+fn fnv1a(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
 }
 
 #[cfg(windows)]
@@ -137,9 +154,9 @@ fn capture_frame_windows(
     use std::ffi::c_void;
     use windows::Win32::Foundation::{HWND, POINT, RECT};
     use windows::Win32::Graphics::Gdi::{
-        ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
-        GetDIBits, ReleaseDC, SelectObject, SetBrushOrgEx, SetStretchBltMode, StretchBlt,
-        BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HALFTONE, HGDIOBJ, SRCCOPY,
+        BitBlt, ClientToScreen, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush,
+        GetDC, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+        SRCCOPY,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetClientRect, GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
@@ -214,50 +231,82 @@ fn capture_frame_windows(
             if mem_dc.is_invalid() {
                 return Err("no se pudo crear el DC de captura".to_string());
             }
-            let bitmap = CreateCompatibleBitmap(screen_dc, dw, dh);
-            if bitmap.is_invalid() {
-                let _ = DeleteDC(mem_dc);
+            // BitBlt 1:1 a un DIB de 32 bpp del tamaño real de la región (es
+            // mucho más rápido que un StretchBlt directo desde el DC de pantalla)
+            // y luego se reduce promediando bloques en Rust: el resultado tiene
+            // calidad de filtro de área y cuesta una fracción de milisegundo.
+            let src_bmi = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: sw,
+                    biHeight: -sh, // DIB top-down (la primera fila es la de arriba)
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                bmiColors: [Default::default()],
+            };
+            let mut bits: *mut c_void = std::ptr::null_mut();
+            let dib = CreateDIBSection(screen_dc, &src_bmi, DIB_RGB_COLORS, &mut bits, None, 0)
+                .map_err(|_| "no se pudo crear el bitmap de captura".to_string())?;
+            if dib.is_invalid() || bits.is_null() {
                 return Err("no se pudo crear el bitmap de captura".to_string());
             }
-            let old = SelectObject(mem_dc, HGDIOBJ(bitmap.0));
-            let _ = SetStretchBltMode(mem_dc, HALFTONE);
-            let _ = SetBrushOrgEx(mem_dc, 0, 0, None);
+            let old = SelectObject(mem_dc, HGDIOBJ(dib.0));
 
             let draw = (|| -> Result<Vec<u8>, String> {
-                // Un StretchBlt de 1x1 fuerza el modo HALFTONE antes del real.
-                let _ = StretchBlt(mem_dc, 0, 0, 1, 1, screen_dc, left, top, 1, 1, SRCCOPY);
-                let ok = StretchBlt(mem_dc, 0, 0, dw, dh, screen_dc, left, top, sw, sh, SRCCOPY);
-                if !ok.as_bool() {
-                    return Err("no se pudo capturar la pantalla detrás del panel".to_string());
+                BitBlt(mem_dc, 0, 0, sw, sh, screen_dc, left, top, SRCCOPY)
+                    .map_err(|_| "no se pudo capturar la pantalla detrás del panel".to_string())?;
+                let _ = GdiFlush();
+
+                let src = std::slice::from_raw_parts(bits as *const u8, (sw as usize) * (sh as usize) * 4);
+                let sw_u = sw as usize;
+                let sh_u = sh as usize;
+                let dw_u = dw as usize;
+                let dh_u = dh as usize;
+                let out_stride = ((dw_u * 3) + 3) / 4 * 4;
+                let mut pixels = vec![0u8; out_stride * dh_u];
+                // Límites de cada bloque de origen (una sola división por fila/columna).
+                let x_bounds: Vec<(usize, usize)> = (0..dw_u)
+                    .map(|ox| {
+                        let x0 = ox * sw_u / dw_u;
+                        (x0, (((ox + 1) * sw_u / dw_u).max(x0 + 1)).min(sw_u))
+                    })
+                    .collect();
+                let y_bounds: Vec<(usize, usize)> = (0..dh_u)
+                    .map(|oy| {
+                        let y0 = oy * sh_u / dh_u;
+                        (y0, (((oy + 1) * sh_u / dh_u).max(y0 + 1)).min(sh_u))
+                    })
+                    .collect();
+                for oy in 0..dh_u {
+                    // Filas de salida en orden bottom-up (formato BMP estándar).
+                    let row_out = (dh_u - 1 - oy) * out_stride;
+                    let (y0, y1) = y_bounds[oy];
+                    for ox in 0..dw_u {
+                        let (x0, x1) = x_bounds[ox];
+                        let (mut sb, mut sg, mut sr) = (0u32, 0u32, 0u32);
+                        let mut n = 0u32;
+                        for sy in y0..y1 {
+                            let mut idx = (sy * sw_u + x0) * 4;
+                            for _ in x0..x1 {
+                                // DIB de 32 bpp en memoria: B, G, R, X
+                                sb += src[idx] as u32;
+                                sg += src[idx + 1] as u32;
+                                sr += src[idx + 2] as u32;
+                                idx += 4;
+                                n += 1;
+                            }
+                        }
+                        let n = n.max(1);
+                        let p = row_out + ox * 3;
+                        pixels[p] = (sb / n) as u8;
+                        pixels[p + 1] = (sg / n) as u8;
+                        pixels[p + 2] = (sr / n) as u8;
+                    }
                 }
-                let _ = windows::Win32::Graphics::Gdi::GdiFlush();
-                let stride = (((dw * 3) + 3) / 4) * 4;
-                let mut pixels = vec![0u8; (stride * dh) as usize];
-                let mut bmi = BITMAPINFO {
-                    bmiHeader: BITMAPINFOHEADER {
-                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-                        biWidth: dw,
-                        biHeight: dh,
-                        biPlanes: 1,
-                        biBitCount: 24,
-                        biCompression: BI_RGB.0,
-                        biSizeImage: pixels.len() as u32,
-                        ..Default::default()
-                    },
-                    bmiColors: [Default::default()],
-                };
-                let lines = GetDIBits(
-                    mem_dc,
-                    bitmap,
-                    0,
-                    dh as u32,
-                    Some(pixels.as_mut_ptr() as *mut c_void),
-                    &mut bmi,
-                    DIB_RGB_COLORS,
-                );
-                if lines == 0 {
-                    return Err("no se pudieron leer los píxeles de la captura".to_string());
-                }
+
                 let file_size = 54usize + pixels.len();
                 let mut out = Vec::with_capacity(file_size);
                 out.extend_from_slice(b"BM");
@@ -280,7 +329,7 @@ fn capture_frame_windows(
             })();
 
             let _ = SelectObject(mem_dc, old);
-            let _ = DeleteObject(HGDIOBJ(bitmap.0));
+            let _ = DeleteObject(HGDIOBJ(dib.0));
             let _ = DeleteDC(mem_dc);
             draw
         })();
@@ -288,18 +337,42 @@ fn capture_frame_windows(
         result?
     };
 
+    // Posición de la captura (recortada) respecto del panel, en píxeles CSS.
+    let frame_left = (left - px) as f64 / scale;
+    let frame_top = (top - py) as f64 / scale;
+    let frame_width = sw as f64 / scale;
+    let frame_height = sh as f64 / scale;
+
+    // Si el escritorio de atrás no cambió (mismo hash y tamaño), se devuelve una
+    // respuesta mínima: el frontend conserva su imagen y no se codifica base64,
+    // no se envían cientos de KB por IPC ni se vuelve a decodificar. Esto hace
+    // barato el modo "Fluido" cuando el fondo está quieto.
+    let hash = fnv1a(&bmp_bytes);
+    let mut cache = LAST_FRAME.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((cached_hash, cached_len, _)) = cache.as_ref() {
+        if *cached_hash == hash && *cached_len == bmp_bytes.len() {
+            return Ok(BackdropFrame {
+                img: String::new(),
+                left: frame_left,
+                top: frame_top,
+                width: frame_width,
+                height: frame_height,
+                unchanged: true,
+            });
+        }
+    }
     let img = format!(
         "data:image/bmp;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(&bmp_bytes)
     );
-
-    // Posición de la captura (recortada) respecto del panel, en píxeles CSS.
+    *cache = Some((hash, bmp_bytes.len(), img.clone()));
     Ok(BackdropFrame {
         img,
-        left: (left - px) as f64 / scale,
-        top: (top - py) as f64 / scale,
-        width: sw as f64 / scale,
-        height: sh as f64 / scale,
+        left: frame_left,
+        top: frame_top,
+        width: frame_width,
+        height: frame_height,
+        unchanged: false,
     })
 }
 

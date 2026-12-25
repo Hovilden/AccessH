@@ -2,7 +2,7 @@
 
 AccessH es un lanzador **local** para Windows. No tiene cuentas, servidores
 propios, telemetría ni conexiones de red entrantes. Este documento resume el
-modelo de seguridad de la versión **0.14.3** y cómo reportar problemas.
+modelo de seguridad de la versión **0.14.4** y cómo reportar problemas.
 
 ## Reportar una vulnerabilidad
 
@@ -24,7 +24,7 @@ un parche lo antes posible.
   lograra ejecutarse dentro de la webview, el daño está acotado por las
   defensas siguientes.
 
-## Defensas en 0.14.3
+## Defensas en 0.14.4
 
 | Área | Medida |
 |---|---|
