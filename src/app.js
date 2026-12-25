@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// AccessH 0.14.2 · lógica del frontend (vanilla JS, sin scripts inline)
+// AccessH 0.14.3 · lógica del frontend (vanilla JS, sin scripts inline)
 //
 // Secciones:
 //   1. Utilidades y estado          6. Ventana de carpeta flotante
@@ -26,7 +26,7 @@
   const css = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ── 1. Constantes y estado ────────────────────────────────────────────────
-  let APP_VERSION = '0.14.2';
+  let APP_VERSION = '0.14.3';
   let LANG = localStorage.getItem('accessh-lang') === 'en' ? 'en' : 'es';
   const t = (key) => tr(LANG, key);
 
@@ -362,11 +362,19 @@
   //    exclusión se reutilizan al instante: el efecto aparece sin espera.
   const Backdrop = (() => {
     let gen = 0, mode = 'off'; // 'off' | 'warm' | 'live'
-    let excluded = false, busy = false, timer = null, loopStart = 0, warmTimeout = null;
+    let excluded = false, busy = false, timer = null, warmTimeout = null;
+    let loopStart = 0, boostUntil = 0, pending = false;
+    // Última captura: posición base relativa a la ventana y posición/tamaño de
+    // la ventana al pedirla. Mientras la ventana se mueve, la imagen se
+    // recoloca cada frame (parallax) para que el escritorio quede "pegado"
+    // detrás sin esperar a la siguiente captura.
+    let baseLeft = 0, baseTop = 0, capX = 0, capY = 0, capW = 0, capH = 0;
+    let lastLeft = null, lastTop = null, rafId = 0;
 
     function clearImg() {
       const el = $('tb-img');
       if (el) { el.style.display = 'none'; el.removeAttribute('src'); }
+      lastLeft = null; lastTop = null;
     }
 
     function release() {
@@ -374,6 +382,33 @@
       excluded = false;
       inv('translucent-capture-set-active', 'main', false).catch(() => {});
     }
+
+    function applyPosition() {
+      const el = $('tb-img');
+      if (!el || !el.getAttribute('src')) return;
+      const left = baseLeft - (window.screenX - capX);
+      const top = baseTop - (window.screenY - capY);
+      if (left !== lastLeft) { el.style.left = left + 'px'; lastLeft = left; }
+      if (top !== lastTop) { el.style.top = top + 'px'; lastTop = top; }
+    }
+
+    function geometryTick() {
+      rafId = 0;
+      if (mode !== 'live') return;
+      const sx = window.screenX, sy = window.screenY;
+      const iw = window.innerWidth, ih = window.innerHeight;
+      if (sx !== capX || sy !== capY || iw !== capW || ih !== capH) {
+        // La ventana se movió o cambió de tamaño: recolocar la última captura
+        // al instante y pedir otra cuanto antes (sin esperar el turno del timer).
+        applyPosition();
+        boostUntil = performance.now() + 420;
+        requestFrame();
+      }
+      rafId = requestAnimationFrame(geometryTick);
+    }
+
+    function startGeometryLoop() { if (!rafId) rafId = requestAnimationFrame(geometryTick); }
+    function stopGeometryLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
 
     async function ensureExcluded(my) {
       if (excluded) return true;
@@ -388,10 +423,34 @@
       return true;
     }
 
-    async function loop(my) {
-      if (my !== gen) return;
-      if (busy) { timer = setTimeout(() => loop(my), 40); return; }
+    function scheduleNext() {
+      if (mode === 'off') return;
+      clearTimeout(timer);
+      if (pending) {
+        pending = false;
+        timer = setTimeout(() => capture(gen), 0);
+        return;
+      }
+      const now = performance.now();
+      let delay;
+      if (now < boostUntil) delay = 0;            // moviendo/redimensionando: seguido
+      else if (now - loopStart < 1500) delay = 70; // arranque: refresco rápido
+      else delay = 250;                            // reposo
+      timer = setTimeout(() => capture(gen), delay);
+    }
+
+    function requestFrame() {
+      if (mode === 'off') return;
+      if (busy) { pending = true; return; }
+      clearTimeout(timer); timer = null;
+      capture(gen);
+    }
+
+    async function capture(my) {
+      if (my !== gen || mode === 'off') return;
+      if (busy) { pending = true; return; }
       busy = true;
+      clearTimeout(timer); timer = null;
       try {
         // Siempre se mide #app (no #tb-clip): en la precarga "warm" la capa de
         // captura todavía está oculta por CSS y su rect sería 0×0.
@@ -399,7 +458,10 @@
         if (clip) {
           const rect = clip.getBoundingClientRect();
           if (rect.width > 1 && rect.height > 1) {
-            const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1);
+            const sx = window.screenX, sy = window.screenY;
+            const iw = window.innerWidth, ih = window.innerHeight;
+            const blur = U.clampInt((D.settings || {}).bgBlur, 0, 24, 8);
+            const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1, blur);
             if (my === gen && next && next.img && (mode === 'live' || mode === 'warm')) {
               await new Promise((resolve) => {
                 const im = new Image();
@@ -410,12 +472,16 @@
               if (my === gen) {
                 const el = $('tb-img');
                 if (el) {
-                  el.src = next.img;
-                  el.style.left = next.left + 'px';
-                  el.style.top = next.top + 'px';
+                  baseLeft = next.left; baseTop = next.top;
+                  capX = sx; capY = sy; capW = iw; capH = ih;
                   el.style.width = next.width + 'px';
                   el.style.height = next.height + 'px';
                   el.style.display = 'block';
+                  el.src = next.img;
+                  // Alinearla ya con la posición actual de la ventana (pudo
+                  // moverse durante la captura) antes de que se pinte.
+                  lastLeft = null; lastTop = null;
+                  applyPosition();
                 }
               }
             }
@@ -423,25 +489,23 @@
         }
       } catch (_) { /* la próxima vuelta reintenta */ }
       finally { busy = false; }
-      if (my === gen) {
-        // Primeros 1.5 s: refresco rápido (~90 ms) para que se sienta inmediato;
-        // después ~250 ms para no gastar CPU de más.
-        const delay = Date.now() - loopStart < 1500 ? 90 : 250;
-        timer = setTimeout(() => loop(my), delay);
-      }
+      if (my === gen) scheduleNext();
     }
 
     async function begin(kind) {
       const my = ++gen;
       mode = kind;
       clearTimeout(warmTimeout); warmTimeout = null;
+      pending = false;
+      boostUntil = 0;
       if (!(await ensureExcluded(my))) {
         if (my === gen) mode = 'off';
         return;
       }
       if (my !== gen) return;
-      loopStart = Date.now();
-      loop(my);
+      loopStart = performance.now();
+      if (kind === 'live') startGeometryLoop();
+      capture(my);
       if (kind === 'warm') {
         // Si nadie activa el modo en unos segundos, se suelta la exclusión.
         warmTimeout = setTimeout(() => { if (my === gen && mode === 'warm') cancelWarm(); }, 8000);
@@ -451,6 +515,7 @@
     function cancelWarm() {
       if (mode !== 'warm') return;
       gen++; mode = 'off';
+      pending = false;
       clearTimeout(timer); timer = null;
       clearTimeout(warmTimeout); warmTimeout = null;
       clearImg();
@@ -460,6 +525,8 @@
     function stopLive() {
       if (mode !== 'live') return;
       gen++; mode = 'off';
+      pending = false;
+      stopGeometryLoop();
       clearTimeout(timer); timer = null;
       clearTimeout(warmTimeout); warmTimeout = null;
       clearImg();
@@ -469,13 +536,20 @@
     function setActive(flag) {
       if (flag) {
         if (mode === 'live') return;
+        const now = performance.now();
         if (mode === 'warm') {
-          // Upgrade inmediato: la exclusión y la primera captura ya están listas.
+          // Upgrade inmediato: la exclusión y la primera captura ya están
+          // listas; se muestra ya mismo y se refresca en segundo plano.
           const my = ++gen;
           mode = 'live';
           clearTimeout(warmTimeout); warmTimeout = null;
-          loopStart = Date.now();
-          loop(my);
+          pending = false;
+          loopStart = now;
+          boostUntil = now + 300;
+          clearTimeout(timer); timer = null;
+          applyPosition();
+          startGeometryLoop();
+          capture(my);
           return;
         }
         begin('live');
@@ -2242,7 +2316,7 @@
     const news = $('about-news');
     if (news) {
       news.innerHTML = '';
-      for (let i = 1; i <= 9; i++) {
+      for (let i = 1; i <= 10; i++) {
         const li = document.createElement('li');
         li.textContent = t('news' + i);
         news.appendChild(li);

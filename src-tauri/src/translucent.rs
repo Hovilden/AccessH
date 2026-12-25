@@ -109,14 +109,15 @@ pub fn translucent_capture_frame(
     width: f64,
     height: f64,
     scale: f64,
+    blur: Option<f64>,
 ) -> Result<BackdropFrame, String> {
     #[cfg(windows)]
     {
-        capture_frame_windows(&app, &label, x, y, width, height, scale)
+        capture_frame_windows(&app, &label, x, y, width, height, scale, blur)
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, label, x, y, width, height, scale);
+        let _ = (app, label, x, y, width, height, scale, blur);
         Err("La captura del fondo translúcido solo está disponible en Windows.".to_string())
     }
 }
@@ -130,6 +131,7 @@ fn capture_frame_windows(
     width: f64,
     height: f64,
     scale: f64,
+    blur: Option<f64>,
 ) -> Result<BackdropFrame, String> {
     use base64::Engine;
     use std::ffi::c_void;
@@ -165,9 +167,16 @@ fn capture_frame_windows(
     let pw = ((width * scale).round() as i32).max(1);
     let ph = ((height * scale).round() as i32).max(1);
 
+    // Resolución y margen adaptativos según el difuminado: cuanto más blur,
+    // menos detalle hace falta (y más grande es el halo). Así el BMP pesa
+    // bastante menos y cada captura llega antes (clave al mover la ventana).
+    let blur = blur.filter(|b| b.is_finite()).unwrap_or(12.0).clamp(0.0, 40.0);
+    let max_width = (160.0 + blur * 8.0).clamp(160.0, 380.0);
+    let margin_css = (32.0 + blur * 3.5).clamp(36.0, 96.0);
+
     // Margen para que el blur de CSS tenga píxeles de sobra alrededor del
     // panel y no se vea un borde desvanecido.
-    let margin = (CAPTURE_MARGIN_CSS * scale).round() as i32;
+    let margin = (margin_css * scale).round() as i32;
     let desired_left = px - margin;
     let desired_top = py - margin;
     let desired_right = px + pw + margin;
@@ -189,10 +198,9 @@ fn capture_frame_windows(
         return Err("el panel está fuera de la pantalla".to_string());
     }
 
-    // Resolución de salida: ancho máximo 360 px (el blur tapa el detalle; el
-    // BMP pesa poco y actualizar ~3 veces por segundo no cuesta nada).
-    const MAX_WIDTH: f64 = 360.0;
-    let out_scale = (MAX_WIDTH / sw as f64).min(1.0);
+    // Resolución de salida adaptativa (160–380 px de ancho): el blur tapa el
+    // detalle y mantener el BMP pequeño reduce el tiempo de IPC y decodificación.
+    let out_scale = (max_width / sw as f64).min(1.0);
     let dw = ((sw as f64 * out_scale).round() as i32).max(1);
     let dh = ((sh as f64 * out_scale).round() as i32).max(1);
 
@@ -295,7 +303,4 @@ fn capture_frame_windows(
     })
 }
 
-/// Margen (en píxeles CSS) que se agrega alrededor del panel al capturar.
-/// Con difuminado máximo (24 px) el halo del filtro ronda los 72 px, así que
-/// 80 px de margen dejan el borde de la ventana limpio.
-pub const CAPTURE_MARGIN_CSS: f64 = 80.0;
+

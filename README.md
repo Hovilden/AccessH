@@ -6,30 +6,26 @@ instalado (Menú Inicio, Registro, Steam, Epic Games, Microsoft Store, Xbox),
 lo organiza en un grid con carpetas y funciones, y lo abre con un clic, con un
 atajo global o desde la bandeja del sistema.
 
-> Versión actual: **0.14.2** — ver [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md)
-> y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
+> Versión actual: **0.14.3** — ver [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md),
+> [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md) y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
 
 ![AccessH](docs/screenshots/main.png)
 
-## Novedades principales de 0.14.2
+## Novedades principales de 0.14.3
 
-- **Configuración renovada**: modal centrado con **pestañas** tipo navegador
-  (General, Personalización, Apariencia y Acerca de AccessH), al estilo de
-  Crimson.Hov, con navegación por teclado y "Acerca de AccessH" integrado como
-  pestaña.
-- **Gatito de donación** (el mismo de Crimson.Hov): aparece cada tanto en una
-  esquina al azar, saluda con un globo, se vuelve translúcido al pasar el
-  mouse y su cajita abre el menú de apoyo (Ko-fi / PayPal). Se pausa al
-  ocultar la ventana, se esconde con los modales y se puede desactivar con
-  **General → Ocultar publicidad**.
-- **Transparencia inmediata**: el fondo translúcido y el difuminado se aplican
-  al instante. Al pasar el mouse por "Translúcido" se precarga la captura del
-  escritorio y, al hacer clic, el efecto aparece en el mismo frame (sin
-  fundidos de 200 ms ni esperas de ~1 s).
-- **Base 0.14.1**: personalización completa (perfiles de color, brillo, acento
-  y tono), fondos con imagen o translúcido real, animaciones, tipografía
-  Manrope empaquetada, seguridad reforzada, instancia única, papelera nativa y
-  correcciones de selección múltiple y ventana de carpeta.
+- **Fondo translúcido fluido al mover la ventana**: la captura del escritorio
+  se recoloca en cada frame (parallax a 60 fps) para que lo de atrás quede
+  "pegado" en su sitio real, y se vuelve a capturar de inmediato (~30 veces
+  por segundo durante el arrastre) con un colchón de 420 ms tras soltar.
+- **Capturas más livianas**: el tamaño y el margen se adaptan al difuminado
+  (con blur 12 el peso baja ~50 %, de ~367 KB a ~182 KB), acelerando el viaje
+  IPC y la primera captura en frío (~44 ms).
+- **Base 0.14.2**: configuración centrada con pestañas (General,
+  Personalización, Apariencia y Acerca de AccessH), gatito de donación con
+  menú Ko-fi / PayPal y opción "Ocultar publicidad", transparencia inmediata
+  con precarga al elegir "Translúcido", y todo lo de 0.14.1 (perfiles de
+  color, fondos con imagen/translúcido, animaciones, seguridad, instancia
+  única y papelera nativa).
 
 ## Funciones
 
@@ -69,9 +65,9 @@ Los instaladores se publican en
 
 | Archivo | Descripción |
 |---|---|
-| `AccessH_0.14.2_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
-| `AccessH_0.14.2_x64_en-US.msi` | Instalador MSI (Windows Installer) |
-| `AccessH_0.14.2_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
+| `AccessH_0.14.3_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
+| `AccessH_0.14.3_x64_en-US.msi` | Instalador MSI (Windows Installer) |
+| `AccessH_0.14.3_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
 | `SHA256SUMS.txt` | Hashes SHA-256 de los archivos anteriores |
 
 > AccessH pide privilegios de administrador al ejecutarse (igual que la
@@ -122,8 +118,9 @@ AccessH/
 ├─ tests/                Pruebas de Node (utilidades, i18n, seguridad estática)
 ├─ docs/screenshots/     Capturas para el README
 ├─ SECURITY.md           Modelo de seguridad
-├─ CAMBIOS_0.14.2.md     Notas de la versión actual
-├─ CAMBIOS_0.14.1.md     Notas de la versión anterior
+├─ CAMBIOS_0.14.3.md     Notas de la versión actual
+├─ CAMBIOS_0.14.2.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.1.md
 └─ THIRD_PARTY_LICENSES.txt
 ```
 

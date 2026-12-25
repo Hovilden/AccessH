@@ -100,7 +100,7 @@ test('devtools no se habilita en release y el crate usa versión sincronizada', 
   assert.ok(cargoLock.includes(`name = "accessh"\nversion = "${pkg.version}"`), 'Cargo.lock debe tener la versión nueva');
   const fallback = appJs.match(/let APP_VERSION = '([0-9.]+)'/);
   assert.ok(fallback && fallback[1] === pkg.version, 'APP_VERSION de app.js debe coincidir');
-  assert.equal(pkg.version, '0.14.2');
+  assert.equal(pkg.version, '0.14.3');
 });
 
 test('el backend valida entradas y no expone open_path arbitrario', () => {

@@ -1,6 +1,6 @@
 {
   "name": "accessh",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "description": "AccessH - Launcher moderno y ligero para Windows (Tauri 2 + Rust)",
   "private": true,
   "scripts": {
