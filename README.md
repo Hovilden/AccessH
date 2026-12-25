@@ -6,30 +6,31 @@ instalado (Menú Inicio, Registro, Steam, Epic Games, Microsoft Store, Xbox),
 lo organiza en un grid con carpetas y funciones, y lo abre con un clic, con un
 atajo global o desde la bandeja del sistema.
 
-> Versión actual: **0.14.4** — ver [CAMBIOS_0.14.4.md](./CAMBIOS_0.14.4.md),
-> [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md), [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md)
-> y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
+> Versión actual: **0.14.5** — ver [CAMBIOS_0.14.5.md](./CAMBIOS_0.14.5.md),
+> [CAMBIOS_0.14.4.md](./CAMBIOS_0.14.4.md), [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md),
+> [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md) y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
 
 ![AccessH](docs/screenshots/main.png)
 
-## Novedades principales de 0.14.4
+## Novedades principales de 0.14.5
 
-- **Fondo translúcido siempre fluido**: con el contenido de atrás cambiando
-  solo (fondos animados, video, ventanas moviéndose) la captura se actualiza
-  continuamente, hasta ~50 fps reales de salida (medido 51,5 fps con un fondo
-  animado a 60 fps), sin cortes.
-- **Nuevo ajuste "Rendimiento del fondo"** en Personalización → Fondo (visible
-  en modo Translúcido): **Fluido** (por defecto, máxima fluidez), **Equilibrado**
-  (~10 actualizaciones/s) y **Ahorro** (~4 actualizaciones/s). Al mover o
-  redimensionar la ventana todos mantienen el parallax a 60 fps y la captura
-  bajo demanda.
-- **Captura más rápida y liviana**: ahora usa BitBlt 1:1 a un DIB + reducción
-  por promedio de bloques en Rust (en vez de StretchBlt desde el DC de
-  pantalla) y, si el escritorio no cambió, devuelve una respuesta mínima sin
-  base64 ni imagen (menos CPU, IPC y decodificación).
-- **Base 0.14.3/0.14.2**: parallax a 60 fps al mover la ventana, configuración
-  centrada con pestañas, gatito de donación, transparencia inmediata con
-  precarga y todas las funciones de 0.14.1.
+- **Esquinas nativas sin doble borde**: se quitó el redondeo CSS de la ventana;
+  ahora la redondea Windows 11 de forma nativa (igual que Crimson.Hov), sin la
+  cuña transparente ni el doble arco que aparecían en las esquinas. Al abrir
+  configuración las esquinas siguen redondeadas.
+- **Configuración al estilo Crimson.Hov**: modal de 640 px con radio 8 px,
+  pestañas tipo carpeta fundidas con tarjetas planas (radio 6 px), títulos
+  blancos de 15 px, toggles compactos 32×18, segmentados con pulgar deslizante
+  del acento, deslizadores con relleno de acento y pulgar blanco, y barras de
+  desplazamiento en píldora con el color de acento.
+- **Barra de desplazamiento contenida**: el contenido de la pestaña se desplaza
+  en su propio contenedor debajo de las pestañas; la barra queda dentro del
+  modal, lejos de las esquinas y del botón de cerrar, también al tamaño mínimo
+  de ventana (700×460).
+- **Base 0.14.4**: fondo translúcido continuo (~50 fps con fondos animados),
+  ajuste de Rendimiento del fondo (Fluido / Equilibrado / Ahorro), capturas
+  BitBlt + DIB optimizadas, parallax a 60 fps, gatito de donación y
+  transparencia inmediata.
 
 ## Funciones
 
@@ -48,8 +49,9 @@ atajo global o desde la bandeja del sistema.
   inicio minimizado, bandeja del sistema con "Mostrar", "Acerca de" y "Salir".
 - Búsqueda global (`Ctrl+K`), filtro por carpetas, ocultar bloatware al
   agregar, refrescar íconos, selección múltiple al agregar apps.
-- Configuración centrada con pestañas, "Acerca de AccessH" integrado y gatito
-  de donación opcional (**Ocultar publicidad** en General).
+- Configuración centrada con pestañas al estilo Crimson.Hov, "Acerca de
+  AccessH" integrado y gatito de donación opcional (**Ocultar publicidad** en
+  General).
 - Español e inglés.
 
 ## Capturas
@@ -73,9 +75,9 @@ Los instaladores se publican en
 
 | Archivo | Descripción |
 |---|---|
-| `AccessH_0.14.4_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
-| `AccessH_0.14.4_x64_en-US.msi` | Instalador MSI (Windows Installer) |
-| `AccessH_0.14.4_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
+| `AccessH_0.14.5_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
+| `AccessH_0.14.5_x64_en-US.msi` | Instalador MSI (Windows Installer) |
+| `AccessH_0.14.5_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
 | `SHA256SUMS.txt` | Hashes SHA-256 de los archivos anteriores |
 
 > AccessH pide privilegios de administrador al ejecutarse (igual que la
@@ -126,8 +128,9 @@ AccessH/
 ├─ tests/                Pruebas de Node (utilidades, i18n, seguridad estática)
 ├─ docs/screenshots/     Capturas para el README
 ├─ SECURITY.md           Modelo de seguridad
-├─ CAMBIOS_0.14.4.md     Notas de la versión actual
-├─ CAMBIOS_0.14.3.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.5.md     Notas de la versión actual
+├─ CAMBIOS_0.14.4.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.3.md
 ├─ CAMBIOS_0.14.2.md
 ├─ CAMBIOS_0.14.1.md
 └─ THIRD_PARTY_LICENSES.txt

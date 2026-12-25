@@ -21,12 +21,22 @@
 
   const $ = (id) => document.getElementById(id);
   const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-  const sv = (id, v) => { const e = $(id); if (e) e.value = v; };
+  // Relleno del riel de los deslizadores (estilo Crimson.Hov): --range-progress
+  // marca hasta dónde llega la parte teñida con el acento.
+  function syncRangeProgress(el) {
+    if (!el || el.type !== 'range') return;
+    const min = Number(el.min === '' ? 0 : el.min);
+    const max = Number(el.max === '' ? 100 : el.max);
+    const val = Number(el.value);
+    const pct = max > min && Number.isFinite(val) ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--range-progress', pct.toFixed(2) + '%');
+  }
+  const sv = (id, v) => { const e = $(id); if (e) { e.value = v; syncRangeProgress(e); } };
   const txt = (id, v) => { const e = $(id); if (e) e.textContent = v; };
   const css = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ── 1. Constantes y estado ────────────────────────────────────────────────
-  let APP_VERSION = '0.14.4';
+  let APP_VERSION = '0.14.5';
   let LANG = localStorage.getItem('accessh-lang') === 'en' ? 'en' : 'es';
   const t = (key) => tr(LANG, key);
 
@@ -885,8 +895,8 @@
         pane.classList.add('tab-pane');
       }
     });
-    const card = mo.querySelector('.config-modal-card');
-    if (card) card.scrollTop = 0;
+    const scroller = mo.querySelector('.cfg-scroll') || mo.querySelector('.config-modal-card');
+    if (scroller) scroller.scrollTop = 0;
     if (tab === 'about') renderAboutDynamic();
   }
 
@@ -2372,7 +2382,7 @@
     const news = $('about-news');
     if (news) {
       news.innerHTML = '';
-      for (let i = 1; i <= 11; i++) {
+      for (let i = 1; i <= 12; i++) {
         const li = document.createElement('li');
         li.textContent = t('news' + i);
         news.appendChild(li);
@@ -2788,6 +2798,7 @@
     // Vista previa en vivo (sin guardar) mientras se desliza o elige color
     cfg.addEventListener('input', (e) => {
       const el = e.target;
+      if (el.matches('input[type=range]')) syncRangeProgress(el);
       if (!el.matches('input[type=color], input[type=range]')) return;
       if (el.id === 's-ac' || el.id === 's-bg') return;
       if (el.id === 's-ac-hue') { setAccentFromHue(el.value); return; }
