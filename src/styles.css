@@ -111,7 +111,6 @@ svg { flex-shrink: 0; }
   border-radius: 12px;
   overflow: hidden;
   isolation: isolate;
-  transition: background-color var(--dur) var(--ease);
 }
 #app::after {
   content: '';
@@ -186,6 +185,10 @@ html[data-bg="translucent"] {
   --input-bg: color-mix(in srgb, var(--bg3) 88%, transparent);
 }
 
+/* Mientras se alterna entre fondo sólido / imagen / translúcido (o se mueven
+   sus sliders) se desactivan las transiciones: el cambio es instantáneo. */
+html.bg-instant *, html.bg-instant *::before, html.bg-instant *::after { transition: none !important; }
+
 /* ── Barra de título ─────────────────────────────────────────────────────── */
 #tb {
   position: relative;
@@ -198,7 +201,6 @@ html[data-bg="translucent"] {
   padding: 0 10px 0 12px;
   background: var(--tb-bg);
   border-bottom: 1px solid var(--bo);
-  transition: background-color var(--dur) var(--ease);
 }
 .tb-brand { display: flex; align-items: center; gap: 8px; padding-right: 4px; }
 .tb-logo { width: 22px; height: 22px; color: var(--ac-strong); display: flex; filter: drop-shadow(0 0 8px var(--acg)); }
@@ -320,7 +322,6 @@ html[data-bg="translucent"] {
   display: flex;
   flex-direction: column;
   background: var(--wrap-bg);
-  transition: background-color var(--dur) var(--ease);
 }
 #wrap {
   flex: 1;
@@ -648,22 +649,101 @@ html[data-bg="translucent"] .fpanel {
 .pnl-x:hover { background: var(--ac); color: var(--on-ac); }
 .pnl-x:active { transform: scale(.92); }
 
-/* Panel configuración */
-#fp-cfg {
-  top: 48px;
-  right: 10px;
-  width: 372px;
-  max-height: calc(100vh - 58px);
-}
-#fp-cfg .pnl-body {
+/* ── Modal de configuración centrado con pestañas (estilo Crimson.Hov) ──── */
+.mo.cfg-overlay { z-index: 1550; padding: 22px; }
+.modal.config-modal-card {
+  width: 700px;
+  max-width: 100%;
+  max-height: 88vh;
+  padding: 18px 20px 20px;
+  gap: 0;
   overflow-y: auto;
-  padding: 14px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  overflow-x: hidden;
+  scrollbar-gutter: stable both-edges;
+  position: relative;
+  --cfg-tab-bg: var(--bg2);
+  --cfg-tab-active: var(--bg3);
+  --cfg-panel-bg: var(--bg3);
+  --cfg-card-bg: color-mix(in srgb, var(--bg2) 62%, transparent);
 }
-#fp-cfg .pnl-body::-webkit-scrollbar { width: 5px; }
-#fp-cfg .pnl-body::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 5px; }
+html[data-bg="image"] .modal.config-modal-card,
+html[data-bg="translucent"] .modal.config-modal-card {
+  --cfg-tab-bg: color-mix(in srgb, var(--bg2) 32%, transparent);
+  --cfg-tab-active: color-mix(in srgb, var(--bg3) 55%, transparent);
+  --cfg-panel-bg: color-mix(in srgb, var(--bg3) 55%, transparent);
+  --cfg-card-bg: color-mix(in srgb, var(--bg2) 42%, transparent);
+}
+.config-close-sticky {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+  margin-right: -6px;
+}
+.config-close-sticky .mx { pointer-events: auto; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.modal.config-modal-card:focus { outline: none; }
+.cfg-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding-right: 42px; }
+.config-modal-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.cfg-ver-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  color: var(--ac-strong);
+  background: var(--acd);
+  border: 1px solid var(--ac-h2);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.tabs-edge { display: flex; align-items: flex-end; gap: 0; padding: 0; margin: 0 0 -1px; position: relative; z-index: 2; flex-wrap: wrap; }
+.tab-edge {
+  background: var(--cfg-tab-bg);
+  border: 1px solid var(--bo);
+  border-bottom: none;
+  color: var(--txd);
+  padding: 6px 15px 8px;
+  border-radius: 10px 10px 0 0;
+  font-weight: 700;
+  font-size: 12px;
+  position: relative;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, padding-top .15s ease;
+  white-space: nowrap;
+}
+.tab-edge + .tab-edge { margin-left: -1px; }
+.tab-edge:hover:not(.active) { color: var(--tx); background: var(--cfg-tab-active); }
+.tab-edge.active {
+  background: var(--cfg-tab-active);
+  color: var(--tx);
+  padding-top: 9px;
+  border-color: var(--bo2);
+  z-index: 1;
+  box-shadow: inset 0 2px 0 var(--ac);
+}
+.tab-edge:focus-visible { outline-offset: -2px; }
+.cfg-panel {
+  position: relative;
+  background: var(--cfg-panel-bg);
+  border: 1px solid var(--bo2);
+  border-radius: 0 14px 14px 14px;
+  padding: 16px 16px 18px;
+  min-height: 350px;
+}
+.cfg-pane { display: flex; flex-direction: column; gap: 12px; }
+.cfg-pane[hidden] { display: none !important; }
+.cfg-pane .s-sec {
+  background: var(--cfg-card-bg);
+  border: 1px solid var(--bo);
+  border-radius: 12px;
+  padding: 12px 14px 4px;
+}
+.cfg-pane .s-ttl { margin-bottom: 2px; padding-bottom: 7px; }
+.cfg-pane .s-row { padding: 9px 0; }
+.cfg-actions { display: flex; gap: 8px; padding-top: 2px; }
+.cfg-actions .sbtn { flex: 1; }
+.cfg-pane .apath { padding: 5px 0 6px; }
 
 .s-sec { display: flex; flex-direction: column; }
 .s-ttl {
@@ -1303,24 +1383,18 @@ html[data-bg="translucent"] .modal {
 .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .modal-actions .sbtn { height: 30px; font-size: 11px; }
 
-/* ── Modal "Acerca de AccessH" ───────────────────────────────────────────── */
-.about-modal {
-  width: 640px;
-  padding: 0;
-  gap: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  position: relative;
-}
-.about-close { position: absolute; top: 12px; right: 12px; z-index: 5; }
+/* ── Pestaña "Acerca de AccessH" (dentro del modal de configuración) ─────── */
+.about-tab { gap: 12px; }
 .about-hero {
   position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 26px 24px 20px;
+  padding: 18px 18px 16px;
   overflow: hidden;
-  border-bottom: 1px solid var(--bo);
+  border: 1px solid var(--bo);
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bg2) 74%, transparent), color-mix(in srgb, var(--bg2) 36%, transparent));
 }
 .about-glow {
   position: absolute;
@@ -1363,7 +1437,12 @@ html[data-bg="translucent"] .modal {
   color: var(--txm);
 }
 .about-chip.accent { background: var(--acd); border-color: var(--ac-h2); color: var(--ac-strong); }
-.about-section { padding: 16px 24px; border-bottom: 1px solid var(--bo); }
+.about-section {
+  padding: 14px 16px;
+  border: 1px solid var(--bo);
+  border-radius: 14px;
+  background: var(--cfg-card-bg);
+}
 .about-desc { font-size: 12px; color: var(--txm); line-height: 1.6; }
 .about-creator-card { display: flex; align-items: flex-start; gap: 14px; }
 .about-avatar {
@@ -1481,7 +1560,7 @@ html[data-bg="translucent"] .modal {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 14px 24px 18px;
+  padding: 2px 2px 0;
   font-size: 10px;
   color: var(--txd);
 }
@@ -1642,6 +1721,144 @@ html[data-bg="translucent"] #fw {
 .fp-circle .fp-e { width: 100%; height: 100%; background: var(--bg3); border-radius: 7px; }
 .fp-label { font-size: 10px; font-weight: 700; color: var(--txm); background: var(--panel-bg); padding: 3px 9px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--bo); }
 
+/* ── Gatito de donación (mismo gato que Crimson.Hov) ─────────────────────── */
+.ad-cat-layer {
+  position: absolute;
+  bottom: 10px;
+  width: clamp(176px, 21vw, 260px);
+  aspect-ratio: 335 / 180;
+  z-index: 48;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: ad-cat-layer-in .25s ease-out;
+}
+.ad-cat-left { left: 10px; }
+.ad-cat-right { right: 10px; }
+.ad-cat-visual {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition: opacity .45s cubic-bezier(.22, .8, .3, 1), transform .45s cubic-bezier(.22, .8, .3, 1);
+}
+.ad-cat-visual svg { display: block; width: 100%; height: 100%; }
+.ad-cat-layer.is-ghost .ad-cat-visual { opacity: .16; transform: translateY(4px) scale(.98); }
+.ad-cat-layer.is-ghost .ad-cat-box { opacity: .55; transform: translateY(3px) scale(.94); }
+.ad-cat-box {
+  position: absolute;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bo2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg2) 82%, transparent);
+  color: var(--ac-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 1;
+  transform-origin: 50% 100%;
+  animation: ad-cat-box-in .55s cubic-bezier(.2, .9, .25, 1.2) .4s backwards;
+  transition: opacity .45s cubic-bezier(.22, .8, .3, 1), transform .45s cubic-bezier(.22, .8, .3, 1), border-color .15s ease, background-color .15s ease;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ad-cat-left .ad-cat-box { left: 6px; transform-origin: left bottom; }
+.ad-cat-right .ad-cat-box { right: 6px; transform-origin: right bottom; }
+.ad-cat-box:hover, .ad-cat-box:focus-visible { border-color: var(--ac-strong); background: var(--bg3); }
+.ad-cat-layer.is-ghost .ad-cat-box:hover,
+.ad-cat-layer.is-ghost .ad-cat-box:focus-visible { opacity: 1; transform: translateY(0) scale(1.05); }
+.ad-cat-box:focus-visible { outline: 2px solid var(--ac-strong); outline-offset: 2px; }
+.ad-cat-layer.is-leaving .ad-cat-visual {
+  opacity: 0;
+  transform: translateY(10px) scale(.97);
+  transition: opacity .38s ease, transform .4s ease;
+}
+.ad-cat-layer.is-leaving .ad-cat-box {
+  opacity: 0;
+  transform: translateY(8px) scale(.55);
+  pointer-events: none;
+  animation: none;
+  transition: opacity .3s ease, transform .36s cubic-bezier(.4, 0, .7, 1);
+}
+.ad-donate-popover {
+  position: absolute;
+  /* Por encima del gatito (capa: 10px + alto ~132px) para no tapar su cara. */
+  bottom: 150px;
+  z-index: 49;
+  width: 236px;
+  padding: 10px 11px;
+  border: 1px solid var(--bo2);
+  border-radius: 12px;
+  background: var(--menu-bg);
+  color: var(--tx);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .35);
+  animation: ad-donate-in .16s ease-out;
+}
+html[data-bg="image"] .ad-donate-popover,
+html[data-bg="translucent"] .ad-donate-popover {
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+}
+.ad-cat-layer + .ad-donate-popover { margin-top: 0; }
+.ad-donate-popover.is-closing { animation: ad-donate-out .16s ease-in forwards; pointer-events: none; }
+.ad-donate-left { left: 14px; }
+.ad-donate-right { right: 14px; }
+.ad-donate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-donate-head strong { font-size: 12.5px; font-weight: 800; }
+.ad-donate-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--txm);
+  cursor: pointer;
+  flex: none;
+  transition: background .14s, color .14s;
+}
+.ad-donate-close:hover { background: var(--bg4); color: var(--tx); }
+.ad-donate-intro { margin: 4px 0 8px; color: var(--txm); font-size: 11.5px; line-height: 1.4; }
+.ad-donate-links { display: flex; flex-direction: column; gap: 6px; }
+.ad-donate-link {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 9px;
+  border: 1px solid var(--bo);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--tx);
+  text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.ad-donate-link:hover { border-color: var(--ac-strong); background: var(--acd); color: var(--tx); }
+.ad-donate-link-label { font-size: 12px; font-weight: 700; }
+.ad-donate-link-sub { color: var(--txm); font-size: 11px; }
+/* El gatito nunca tapa modales (configuración, editar app/carpeta, etc.). */
+#app:has(.mo.show) .ad-cat-layer,
+#app:has(.mo.show) .ad-donate-popover { display: none !important; }
+
+@keyframes ad-cat-layer-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ad-cat-box-in {
+  0% { opacity: 0; transform: translateY(8px) scale(.5); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ad-donate-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes ad-donate-out { to { opacity: 0; transform: translateY(4px) scale(.98); } }
+
 /* ── Animaciones ─────────────────────────────────────────────────────────── */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1661,11 +1878,16 @@ html[data-bg="translucent"] #fw {
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 860px) {
   #fp-add { left: 8px; right: 8px; width: auto; }
-  #fp-cfg { right: 8px; width: 330px; }
   #fp-fold { right: 8px; }
   .tb-sw { width: 140px; }
   .tb-sw:focus-within { width: 170px; }
   .about-keys { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .modal.config-modal-card { padding: 14px 12px 14px; }
+  .tab-edge { padding: 6px 11px 8px; font-size: 11.5px; }
+  .cfg-panel { padding: 12px 10px 14px; border-radius: 0 12px 12px 12px; }
+  .cfg-overlay { padding: 12px; }
 }
 @media (max-width: 640px) {
   .tb-name { display: none; }

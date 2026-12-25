@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// AccessH 0.14.1 · lógica del frontend (vanilla JS, sin scripts inline)
+// AccessH 0.14.2 · lógica del frontend (vanilla JS, sin scripts inline)
 //
 // Secciones:
 //   1. Utilidades y estado          6. Ventana de carpeta flotante
@@ -26,7 +26,7 @@
   const css = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ── 1. Constantes y estado ────────────────────────────────────────────────
-  let APP_VERSION = '0.14.1';
+  let APP_VERSION = '0.14.2';
   let LANG = localStorage.getItem('accessh-lang') === 'en' ? 'en' : 'es';
   const t = (key) => tr(LANG, key);
 
@@ -47,7 +47,9 @@
     fwColorStyle: 'border', fsColorStyle: 'none', fwBgOpacity: 0.18, fsBgOpacity: 0.18,
     folderIconSize: 64, folderBtnStyle: 'dot',
     startMinimized: false, hotkey: 'Alt+Space', autoStart: false, startDelay: 120,
+    hideAds: false,
   };
+  const CFG_TABS = ['general', 'personalizacion', 'apariencia', 'about'];
 
   const TABS = ['all', 'installed', 'steam', 'epic', 'msstore', 'xbox', 'extras', 'system'];
   const TAB_KEYS = {
@@ -100,6 +102,17 @@
   // backend confirma que la ventana está visible (evita capturas al iniciar oculto).
   let winVisible = false;
   let _prevBgPreview = null;
+  let activeCfgTab = 'general';
+  let _gridSig = '';
+  let _bgInstantTimer = null;
+
+  /** Desactiva transiciones unos ms: cambios de fondo/brillo se ven al instante. */
+  function pulseBgInstant(ms) {
+    const root = document.documentElement;
+    root.classList.add('bg-instant');
+    clearTimeout(_bgInstantTimer);
+    _bgInstantTimer = setTimeout(() => root.classList.remove('bg-instant'), ms || 140);
+  }
 
   const safeColor = (c, fallback) => (c === 'transparent' ? 'transparent' : (U.normalizeHex(c) || fallback));
   const motionOK = () => D.settings.animations !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -135,6 +148,7 @@
     s.startMinimized = !!s.startMinimized;
     s.startDelay = U.clampInt(s.startDelay, 0, 600, 120);
     s.hotkey = typeof s.hotkey === 'string' ? s.hotkey.slice(0, 64) : 'Alt+Space';
+    s.hideAds = s.hideAds === true;
     return s;
   }
 
@@ -199,6 +213,7 @@
     const hasImage = U.isImageDataUrl(s.bgImage);
     const mode = BG_MODES.includes(s.bgMode) ? s.bgMode : 'solid';
     const effective = mode === 'image' && !hasImage ? 'solid' : mode;
+    if (root.dataset.bg !== effective) pulseBgInstant(120);
     root.dataset.bg = effective;
 
     const bgImg = $('bg-img');
@@ -339,20 +354,53 @@
   }
 
   // ── 3. Fondo translúcido: difuminado real del escritorio ──────────────────
+  // Máquina de estados con dos modos:
+  //  - "warm": al pasar el mouse o enfocar el botón "Translúcido" se excluye la
+  //    ventana de las capturas y se precarga una primera captura (la capa sigue
+  //    oculta por CSS porque el modo aún no está activo).
+  //  - "live": modo translúcido activo. Si ya estaba "warm", la captura y la
+  //    exclusión se reutilizan al instante: el efecto aparece sin espera.
   const Backdrop = (() => {
-    let gen = 0, active = false, started = false, busy = false, timer = null;
+    let gen = 0, mode = 'off'; // 'off' | 'warm' | 'live'
+    let excluded = false, busy = false, timer = null, loopStart = 0, warmTimeout = null;
+
+    function clearImg() {
+      const el = $('tb-img');
+      if (el) { el.style.display = 'none'; el.removeAttribute('src'); }
+    }
+
+    function release() {
+      if (!excluded) return;
+      excluded = false;
+      inv('translucent-capture-set-active', 'main', false).catch(() => {});
+    }
+
+    async function ensureExcluded(my) {
+      if (excluded) return true;
+      let ok = false;
+      try { ok = await inv('translucent-capture-set-active', 'main', true); } catch (_) { ok = false; }
+      if (my !== gen) {
+        if (!excluded) inv('translucent-capture-set-active', 'main', false).catch(() => {});
+        return false;
+      }
+      if (!ok) return false;
+      excluded = true;
+      return true;
+    }
 
     async function loop(my) {
       if (my !== gen) return;
-      if (busy) { timer = setTimeout(() => loop(my), 120); return; }
+      if (busy) { timer = setTimeout(() => loop(my), 40); return; }
       busy = true;
       try {
-        const clip = $('tb-clip');
+        // Siempre se mide #app (no #tb-clip): en la precarga "warm" la capa de
+        // captura todavía está oculta por CSS y su rect sería 0×0.
+        const clip = $('app');
         if (clip) {
           const rect = clip.getBoundingClientRect();
           if (rect.width > 1 && rect.height > 1) {
             const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1);
-            if (my === gen && next && next.img) {
+            if (my === gen && next && next.img && (mode === 'live' || mode === 'warm')) {
               await new Promise((resolve) => {
                 const im = new Image();
                 im.onload = () => resolve();
@@ -375,40 +423,76 @@
         }
       } catch (_) { /* la próxima vuelta reintenta */ }
       finally { busy = false; }
-      if (my === gen) timer = setTimeout(() => loop(my), 300);
-    }
-
-    async function start() {
-      if (active) return;
-      active = true;
-      const my = ++gen;
-      try {
-        const ok = await inv('translucent-capture-set-active', 'main', true);
-        if (!ok) { if (my === gen) active = false; return; }
-        if (my !== gen || !active) {
-          inv('translucent-capture-set-active', 'main', false).catch(() => {});
-          return;
-        }
-        started = true;
-        loop(my);
-      } catch (_) { if (my === gen) active = false; }
-    }
-
-    function stop() {
-      if (!active && !started) return;
-      active = false;
-      gen++;
-      clearTimeout(timer);
-      timer = null;
-      const el = $('tb-img');
-      if (el) { el.style.display = 'none'; el.removeAttribute('src'); }
-      if (started) {
-        started = false;
-        inv('translucent-capture-set-active', 'main', false).catch(() => {});
+      if (my === gen) {
+        // Primeros 1.5 s: refresco rápido (~90 ms) para que se sienta inmediato;
+        // después ~250 ms para no gastar CPU de más.
+        const delay = Date.now() - loopStart < 1500 ? 90 : 250;
+        timer = setTimeout(() => loop(my), delay);
       }
     }
 
-    return { setActive(flag) { if (flag) start(); else stop(); }, stop };
+    async function begin(kind) {
+      const my = ++gen;
+      mode = kind;
+      clearTimeout(warmTimeout); warmTimeout = null;
+      if (!(await ensureExcluded(my))) {
+        if (my === gen) mode = 'off';
+        return;
+      }
+      if (my !== gen) return;
+      loopStart = Date.now();
+      loop(my);
+      if (kind === 'warm') {
+        // Si nadie activa el modo en unos segundos, se suelta la exclusión.
+        warmTimeout = setTimeout(() => { if (my === gen && mode === 'warm') cancelWarm(); }, 8000);
+      }
+    }
+
+    function cancelWarm() {
+      if (mode !== 'warm') return;
+      gen++; mode = 'off';
+      clearTimeout(timer); timer = null;
+      clearTimeout(warmTimeout); warmTimeout = null;
+      clearImg();
+      release();
+    }
+
+    function stopLive() {
+      if (mode !== 'live') return;
+      gen++; mode = 'off';
+      clearTimeout(timer); timer = null;
+      clearTimeout(warmTimeout); warmTimeout = null;
+      clearImg();
+      release();
+    }
+
+    function setActive(flag) {
+      if (flag) {
+        if (mode === 'live') return;
+        if (mode === 'warm') {
+          // Upgrade inmediato: la exclusión y la primera captura ya están listas.
+          const my = ++gen;
+          mode = 'live';
+          clearTimeout(warmTimeout); warmTimeout = null;
+          loopStart = Date.now();
+          loop(my);
+          return;
+        }
+        begin('live');
+      } else {
+        stopLive();
+      }
+    }
+
+    function prewarm() {
+      const s = D.settings || {};
+      if (mode !== 'off' || !winVisible) return;
+      if (U.clampInt(s.bgBlur, 0, 24, 8) <= 0) return;
+      if (s.bgMode === 'translucent') return;
+      begin('warm');
+    }
+
+    return { setActive, prewarm, cancelWarm, stopLive };
   })();
 
   function updateBackdrop() {
@@ -416,13 +500,28 @@
     const blur = U.clampInt(s.bgBlur, 0, 24, 8);
     const want = s.bgMode === 'translucent' && blur > 0 && winVisible;
     Backdrop.setActive(want);
+    if (!winVisible) Backdrop.cancelWarm();
   }
 
+  let _visCheckBusy = false;
   async function refreshWindowVisible() {
+    if (_visCheckBusy) return;
+    _visCheckBusy = true;
     try {
-      const v = await Bridge.isWindowVisible();
-      if (v !== winVisible) { winVisible = v; updateBackdrop(); }
-    } catch (_) { /* sin backend */ }
+      let v = false;
+      try { v = await Bridge.isWindowVisible(); } catch (_) { v = true; }
+      if (!v) {
+        // Segunda lectura antes de pausar: evita falsos negativos mientras la
+        // ventana se está mostrando (eso demoraba ~1 s la transparencia).
+        await new Promise((r) => setTimeout(r, 160));
+        try { v = await Bridge.isWindowVisible(); } catch (_) { v = true; }
+      }
+      if (v !== winVisible) {
+        winVisible = v;
+        updateBackdrop();
+        if (window.AccessHCat) window.AccessHCat.refresh();
+      }
+    } finally { _visCheckBusy = false; }
   }
 
   let _maxTimer = null;
@@ -471,6 +570,7 @@
     setTog('s-hide-bloat', s.hideBloatware !== false);
     setTog('s-au', !!s.autoStart);
     setTog('s-mn', !!s.startMinimized);
+    setTog('s-hide-ads', s.hideAds === true);
     txt('size-lbl', s.iconSize + 'px');
     txt('bw-lbl', s.borderWidth + 'px');
     txt('fw-sz-lbl', s.folderIconSize + 'px');
@@ -487,6 +587,7 @@
     applyFwGridAlign(s.fwGridAlign);
     applyFsColorStyle();
     if (fwFolderId) applyFwColorStyle();
+    if (window.AccessHCat) window.AccessHCat.refresh();
   }
 
   function readSettingsFromControls() {
@@ -500,6 +601,7 @@
     s.showNames = $('s-nm').classList.contains('on');
     s.showBadges = $('s-badges').classList.contains('on');
     s.hideBloatware = $('s-hide-bloat').classList.contains('on');
+    s.hideAds = $('s-hide-ads').classList.contains('on');
     s.animations = $('s-anim').classList.contains('on');
     s.fwColorStyle = FW_STYLES.includes($('s-fw-color').value) ? $('s-fw-color').value : 'border';
     s.fsColorStyle = FS_STYLES.includes($('s-fs-color').value) ? $('s-fs-color').value : 'none';
@@ -519,9 +621,14 @@
   function previewFromControls() {
     const s = readSettingsFromControls();
     updateLiveLabels();
+    pulseBgInstant(160);
     applyAppearance(s);
     applyFsColorStyle();
     if (fwFolderId) applyFwColorStyle();
+  }
+
+  function gridSignature(s) {
+    return [s.iconSize, s.borderWidth, s.showNames, s.showBadges, s.folderIconSize, s.gridAlign, s.fwGridAlign, s.folderBtnStyle].join('|');
   }
 
   let _savingCfg = false;
@@ -530,9 +637,16 @@
     _savingCfg = true;
     try {
       const s = readSettingsFromControls();
+      const sig = gridSignature(s);
+      const gridChanged = sig !== _gridSig;
       applyCfg(s);
-      renderGrid({ animate: false });
-      if (fwFolderId) renderFolderWindow({ animate: false });
+      // Cambios de fondo, acento o brillo no reconstruyen las tarjetas: así el
+      // cambio se ve al instante y sin parpadeos.
+      if (gridChanged) {
+        _gridSig = sig;
+        renderGrid({ animate: false });
+        if (fwFolderId) renderFolderWindow({ animate: false });
+      }
       await inv('save-data', D);
 
       const hk = (s.hotkey || '').trim();
@@ -581,22 +695,26 @@
     applyAppearance(D.settings);
   }
 
-  async function setBgMode(mode) {
+  function setBgMode(mode) {
     if (!BG_MODES.includes(mode)) return;
     D.settings.bgMode = mode;
+    // Inmediato: dataset.bg, variables CSS y captura (si estaba precargada en
+    // "warm" se reutiliza al instante). El guardado no reconstruye el grid.
     applyAppearance(D.settings);
     updateBgUi();
-    await saveCfg(true);
+    saveCfg(true);
     if (mode === 'image' && !U.isImageDataUrl(D.settings.bgImage)) {
       setTimeout(() => { const f = $('bg-file'); if (f) f.click(); }, 60);
     }
   }
 
   // ── 5. Paneles, grid y selección ──────────────────────────────────────────
-  const PMAP = { cfg: 'fp-cfg', fold: 'fp-fold', add: 'fp-add' };
-  const BMAP = { cfg: 'btn-cfg', fold: 'btn-fold', add: 'btn-add' };
+  const PMAP = { fold: 'fp-fold', add: 'fp-add' };
+  const BMAP = { fold: 'btn-fold', add: 'btn-add' };
 
   function togglePanel(name) {
+    if (name === 'cfg') { toggleConfig(); return; }
+    if (!PMAP[name]) return;
     if (openPnl === name) { closeAllPanels(); return; }
     closeAllPanels();
     openPnl = name;
@@ -606,10 +724,6 @@
     if (btn) btn.classList.add('on');
     if (name === 'fold') renderFoldNav();
     if (name === 'add') initAddPanel();
-    if (name === 'cfg') {
-      applyCfg(D.settings);
-      inv('get-assets-path').then((p) => txt('ap-lbl', p)).catch(() => {});
-    }
   }
 
   function closeAllPanels() {
@@ -617,6 +731,67 @@
     $('fp-bd').classList.remove('show');
     Object.values(PMAP).forEach((id) => { const e = $(id); if (e) e.classList.remove('show'); });
     Object.values(BMAP).forEach((id) => { const e = $(id); if (e) e.classList.remove('on'); });
+  }
+
+  // ── Configuración: modal centrado con pestañas (estilo Crimson.Hov) ───────
+  function setCfgTab(name) {
+    const tab = CFG_TABS.includes(name) ? name : 'general';
+    activeCfgTab = tab;
+    const mo = $('mo-cfg');
+    if (!mo) return;
+    mo.querySelectorAll('.tab-edge').forEach((b) => {
+      const on = b.dataset.cfgTab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    mo.querySelectorAll('.cfg-pane').forEach((pane) => {
+      const on = pane.dataset.cfgPane === tab;
+      pane.hidden = !on;
+      if (on) {
+        // Reinicia la animación corta de entrada de la pestaña.
+        pane.classList.remove('tab-pane');
+        void pane.offsetWidth;
+        pane.classList.add('tab-pane');
+      }
+    });
+    const card = mo.querySelector('.config-modal-card');
+    if (card) card.scrollTop = 0;
+    if (tab === 'about') renderAboutDynamic();
+  }
+
+  function openConfig(tab) {
+    const mo = $('mo-cfg');
+    if (!mo) return;
+    closeAllPanels();
+    hideCtx();
+    setCfgTab(tab || activeCfgTab || 'general');
+    applyCfg(D.settings);
+    mo.classList.add('show');
+    const btn = $('btn-cfg');
+    if (btn) btn.classList.add('on');
+    inv('get-assets-path').then((p) => txt('ap-lbl', p)).catch(() => {});
+    setTimeout(() => {
+      // Foco en el diálogo (sin resaltar una pestaña concreta): Tab lleva a la X,
+      // a las pestañas y a los controles; las flechas cambian de pestaña.
+      const card = mo.querySelector('.config-modal-card');
+      if (card && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
+    }, 80);
+  }
+
+  function closeConfig() {
+    const mo = $('mo-cfg');
+    if (!mo) return;
+    mo.classList.remove('show');
+    const btn = $('btn-cfg');
+    if (btn) btn.classList.remove('on');
+    Backdrop.cancelWarm();
+  }
+
+  function toggleConfig(tab) {
+    const mo = $('mo-cfg');
+    if (mo && mo.classList.contains('show') && !tab) { closeConfig(); return; }
+    openConfig(tab || activeCfgTab || 'general');
   }
 
   function ensureGridOrder() {
@@ -1819,6 +1994,11 @@
   function closeMo(id) {
     const el = $(id);
     if (el) el.classList.remove('show');
+    if (id === 'mo-cfg') {
+      const btn = $('btn-cfg');
+      if (btn) btn.classList.remove('on');
+      Backdrop.cancelWarm();
+    }
   }
 
   function openModal(id) {
@@ -2062,7 +2242,7 @@
     const news = $('about-news');
     if (news) {
       news.innerHTML = '';
-      for (let i = 1; i <= 7; i++) {
+      for (let i = 1; i <= 9; i++) {
         const li = document.createElement('li');
         li.textContent = t('news' + i);
         news.appendChild(li);
@@ -2094,13 +2274,10 @@
     }
   }
 
+  // "Acerca de AccessH" ahora es una pestaña dentro del modal de configuración
+  // (igual que "Sobre Crimson" en Crimson.Hov).
   function openAbout() {
-    closeAllPanels();
-    hideCtx();
-    renderAboutDynamic();
-    openModal('mo-about');
-    const modal = document.querySelector('#mo-about .about-modal');
-    if (modal) modal.scrollTop = 0;
+    openConfig('about');
   }
 
   // ── 13. i18n en vivo ──────────────────────────────────────────────────────
@@ -2133,6 +2310,7 @@
     renderAboutDynamic();
     updateAddButton();
     if (openPnl === 'fold') renderFoldNav();
+    if (window.AccessHCat) window.AccessHCat.refresh();
   }
 
   // ── 14. Imágenes (redimensionar antes de guardar) ─────────────────────────
@@ -2394,7 +2572,6 @@
     $('btn-add').addEventListener('click', () => togglePanel('add'));
     $('btn-cfg').addEventListener('click', () => togglePanel('cfg'));
     $('btn-about-chip').addEventListener('click', openAbout);
-    $('btn-about').addEventListener('click', openAbout);
     $('btn-min').addEventListener('click', () => ipcSend('window-minimize'));
     $('btn-max').addEventListener('click', () => ipcSend('window-maximize'));
     $('btn-close').addEventListener('click', () => ipcSend('window-hide'));
@@ -2440,7 +2617,26 @@
   }
 
   function bindSettings() {
-    const cfg = $('fp-cfg');
+    const cfg = $('mo-cfg');
+    // Pestañas del modal de configuración (clic + flechas del teclado)
+    cfg.querySelectorAll('.tab-edge').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => setCfgTab(tabBtn.dataset.cfgTab));
+      tabBtn.addEventListener('keydown', (e) => {
+        const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+        if (!keys.includes(e.key)) return;
+        e.preventDefault();
+        const tabs = [...cfg.querySelectorAll('.tab-edge')];
+        let idx = tabs.indexOf(tabBtn);
+        if (e.key === 'ArrowRight') idx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') idx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') idx = 0;
+        else idx = tabs.length - 1;
+        tabs[idx].focus();
+        setCfgTab(tabs[idx].dataset.cfgTab);
+      });
+      if (tabBtn.dataset.cfgTab !== activeCfgTab) tabBtn.tabIndex = -1;
+    });
+
     // Toggles
     cfg.querySelectorAll('.tog').forEach((btn) => btn.addEventListener('click', () => {
       btn.classList.toggle('on');
@@ -2512,7 +2708,17 @@
     });
 
     // Modo de fondo
-    document.querySelectorAll('#bg-mode-seg button').forEach((b) => b.addEventListener('click', () => setBgMode(b.dataset.bgmode)));
+    document.querySelectorAll('#bg-mode-seg button').forEach((b) => {
+      b.addEventListener('click', () => setBgMode(b.dataset.bgmode));
+      if (b.dataset.bgmode === 'translucent') {
+        // Precarga la captura del escritorio al pasar el mouse o enfocar el
+        // botón: al hacer clic, el fondo translúcido aparece sin retraso.
+        b.addEventListener('pointerenter', () => Backdrop.prewarm());
+        b.addEventListener('pointerleave', () => Backdrop.cancelWarm());
+        b.addEventListener('focus', () => Backdrop.prewarm());
+        b.addEventListener('blur', () => Backdrop.cancelWarm());
+      }
+    });
     $('bg-pick').addEventListener('click', () => $('bg-file').click());
     $('bg-file').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2650,7 +2856,7 @@
     document.addEventListener('click', hideCtx);
     document.addEventListener('contextmenu', (e) => {
       // Evitar el menú nativo del WebView fuera de las zonas permitidas.
-      if (!e.target.closest('input, textarea, .about-modal')) e.preventDefault();
+      if (!e.target.closest('input, textarea, .about-tab')) e.preventDefault();
     });
   }
 
@@ -2708,7 +2914,9 @@
     ipcRenderer.on('window-will-show', () => {
       winVisible = true;
       updateBackdrop();
-      refreshWindowVisible();
+      // Reconfirma el estado real un instante después (la ventana se está mostrando).
+      setTimeout(refreshWindowVisible, 260);
+      if (window.AccessHCat) window.AccessHCat.refresh();
       if (fwFolderId) {
         const fw = $('fw');
         if (fw) { fw.style.pointerEvents = 'none'; fw.style.opacity = '0'; }
@@ -2746,9 +2954,23 @@
     _autostartApplied = { enabled: !!D.settings.autoStart, delay: D.settings.startDelay ?? 120 };
 
     applyCfg(D.settings);
+    _gridSig = gridSignature(D.settings);
     applyLang();
     renderGrid();
     inv('get-assets-path').then((p) => txt('ap-lbl', p)).catch(() => {});
+
+    // Gatito de donación (mismo comportamiento que Crimson.Hov): primera visita
+    // a los 30–50 s, luego cada 4–8 min; se pausa si la ventana está oculta,
+    // hay un modal abierto o el ajuste "Ocultar publicidad" está activo.
+    if (window.AccessHCat) {
+      window.AccessHCat.init({
+        getLang: () => LANG,
+        isHidden: () => D.settings.hideAds === true,
+        isWindowVisible: () => winVisible,
+        isModalOpen: () => !!document.querySelector('.mo.show'),
+        openExternal: (url) => Bridge.openExternal(url),
+      });
+    }
 
     startScanFlow();
     refreshMaximizedClass();

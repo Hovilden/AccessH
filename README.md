@@ -6,31 +6,30 @@ instalado (Menú Inicio, Registro, Steam, Epic Games, Microsoft Store, Xbox),
 lo organiza en un grid con carpetas y funciones, y lo abre con un clic, con un
 atajo global o desde la bandeja del sistema.
 
-> Versión actual: **0.14.1** — ver [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
+> Versión actual: **0.14.2** — ver [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md)
+> y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
 
 ![AccessH](docs/screenshots/main.png)
 
-## Novedades principales de 0.14.1
+## Novedades principales de 0.14.2
 
-- **Personalización completa**: perfiles de color (Original, Midnight,
-  Amethyst, Rosewood, Ember, Forest, Abyss, Amber, Creeper), brillo de
-  interfaz, color de fondo propio, 8 acentos rápidos, selector de color,
-  hexadecimal y deslizador de tono.
-- **Fondos**: sólido, **imagen** (con brillo, transparencia y difuminado) o
-  **translúcido real** con el escritorio detrás de la interfaz y difuminado
-  nativo (capturas GDI excluyendo la ventana, técnica portada de
-  [Crimson.Hov](https://github.com/Hovilden)).
-- **Animaciones** cuidadas en tarjetas, paneles, modales, menús y ventana de
-  carpeta, desactivables y compatibles con "reducir movimiento".
-- **Interfaz renovada** con tipografía Manrope empaquetada (funciona sin
-  internet), ventana con esquinas redondeadas y barra de título rediseñada.
-- **Acerca de AccessH**: versión, creador, enlaces, novedades, atajos de
-  teclado, términos y descargo de responsabilidad.
-- **Seguridad reforzada**: CSP estricta, sin scripts inline, permisos mínimos,
-  comandos validados, enlaces externos filtrados y sin DevTools en release.
-- **Estabilidad**: instancia única, ventana que vuelve al frente desde la
-  bandeja, papelera sin PowerShell y correcciones de selección múltiple y
-  ventana de carpeta.
+- **Configuración renovada**: modal centrado con **pestañas** tipo navegador
+  (General, Personalización, Apariencia y Acerca de AccessH), al estilo de
+  Crimson.Hov, con navegación por teclado y "Acerca de AccessH" integrado como
+  pestaña.
+- **Gatito de donación** (el mismo de Crimson.Hov): aparece cada tanto en una
+  esquina al azar, saluda con un globo, se vuelve translúcido al pasar el
+  mouse y su cajita abre el menú de apoyo (Ko-fi / PayPal). Se pausa al
+  ocultar la ventana, se esconde con los modales y se puede desactivar con
+  **General → Ocultar publicidad**.
+- **Transparencia inmediata**: el fondo translúcido y el difuminado se aplican
+  al instante. Al pasar el mouse por "Translúcido" se precarga la captura del
+  escritorio y, al hacer clic, el efecto aparece en el mismo frame (sin
+  fundidos de 200 ms ni esperas de ~1 s).
+- **Base 0.14.1**: personalización completa (perfiles de color, brillo, acento
+  y tono), fondos con imagen o translúcido real, animaciones, tipografía
+  Manrope empaquetada, seguridad reforzada, instancia única, papelera nativa y
+  correcciones de selección múltiple y ventana de carpeta.
 
 ## Funciones
 
@@ -49,17 +48,19 @@ atajo global o desde la bandeja del sistema.
   inicio minimizado, bandeja del sistema con "Mostrar", "Acerca de" y "Salir".
 - Búsqueda global (`Ctrl+K`), filtro por carpetas, ocultar bloatware al
   agregar, refrescar íconos, selección múltiple al agregar apps.
+- Configuración centrada con pestañas, "Acerca de AccessH" integrado y gatito
+  de donación opcional (**Ocultar publicidad** en General).
 - Español e inglés.
 
 ## Capturas
 
-| Configuración | Fondo translúcido (difuminado real) | Acerca de AccessH |
+| Configuración (General) | Personalización | Acerca de AccessH |
 |---|---|---|
-| ![Configuración](docs/screenshots/settings.png) | ![Translúcido](docs/screenshots/translucent.png) | ![Acerca de](docs/screenshots/about.png) |
+| ![Configuración](docs/screenshots/settings.png) | ![Personalización](docs/screenshots/personalizacion.png) | ![Acerca de](docs/screenshots/about.png) |
 
-| Fondo con imagen + perfil Ember + acento verde |
-|---|
-| ![Fondo con imagen](docs/screenshots/image-bg.png) |
+| Gatito de donación | Fondo translúcido (difuminado real) |
+|---|---|
+| ![Gatito de donación](docs/screenshots/cat.png) | ![Translúcido](docs/screenshots/translucent.png) |
 
 ## Descargar e instalar
 
@@ -68,9 +69,9 @@ Los instaladores se publican en
 
 | Archivo | Descripción |
 |---|---|
-| `AccessH_0.14.1_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
-| `AccessH_0.14.1_x64_en-US.msi` | Instalador MSI (Windows Installer) |
-| `AccessH_0.14.1_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
+| `AccessH_0.14.2_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
+| `AccessH_0.14.2_x64_en-US.msi` | Instalador MSI (Windows Installer) |
+| `AccessH_0.14.2_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
 | `SHA256SUMS.txt` | Hashes SHA-256 de los archivos anteriores |
 
 > AccessH pide privilegios de administrador al ejecutarse (igual que la
@@ -103,6 +104,7 @@ AccessH/
 │  ├─ utils.js           Utilidades puras (color, texto, clamps) — testeable en Node
 │  ├─ i18n.js            Textos ES/EN
 │  ├─ tauri-bridge.js    Puente con lista blanca de comandos y eventos
+│  ├─ cat.js             Gatito animado de donación (SVG + animación + menú)
 │  ├─ app.js             Lógica de la interfaz
 │  └─ assets/            Manrope (OFL) y avatar del creador
 ├─ src-tauri/            Backend Rust (Tauri 2)
@@ -120,7 +122,8 @@ AccessH/
 ├─ tests/                Pruebas de Node (utilidades, i18n, seguridad estática)
 ├─ docs/screenshots/     Capturas para el README
 ├─ SECURITY.md           Modelo de seguridad
-├─ CAMBIOS_0.14.1.md     Notas de la versión
+├─ CAMBIOS_0.14.2.md     Notas de la versión actual
+├─ CAMBIOS_0.14.1.md     Notas de la versión anterior
 └─ THIRD_PARTY_LICENSES.txt
 ```
 
@@ -145,8 +148,11 @@ local.
 ## Créditos
 
 - Creado y mantenido por **Hovilden** — [linktr.ee/hovil](https://linktr.ee/hovil).
-- Técnicas de translucidez/difuminado, perfiles de color, apariencia y
-  seguridad inspiradas en **Crimson.Hov 0.97.1** (mismo autor).
+- Técnicas de translucidez/difuminado, perfiles de color, apariencia,
+  seguridad, pestañas de configuración y el gatito de donación inspirados en
+  **Crimson.Hov 0.97.1** (mismo autor). El SVG del gatito y sus datos de
+  animación provienen de `gatito-animado-mejorado.html` (aportado por el
+  autor del proyecto) y se usan con su permiso.
 - Tipografía [Manrope](https://fonts.google.com/specimen/Manrope) (SIL OFL 1.1).
 - Construido con [Tauri 2](https://tauri.app), [Rust](https://www.rust-lang.org)
   y WebView2. Licencias de terceros en

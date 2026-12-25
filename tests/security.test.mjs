@@ -18,7 +18,7 @@ const cargoLock = read('src-tauri', 'Cargo.lock');
 test('index.html no tiene scripts inline ni manejadores inline (CSP estricta)', () => {
   // <script> sin src con contenido → prohibido
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scripts.length >= 4, 'debe cargar utils, i18n, bridge y app');
+  assert.ok(scripts.length >= 5, 'debe cargar utils, i18n, bridge, cat y app');
   for (const [, attrs, body] of scripts) {
     assert.match(attrs, /\bsrc="[^"]+"/, 'todo <script> debe tener src');
     assert.equal(body.trim(), '', 'no debe haber código inline dentro de <script>');
@@ -100,7 +100,7 @@ test('devtools no se habilita en release y el crate usa versión sincronizada', 
   assert.ok(cargoLock.includes(`name = "accessh"\nversion = "${pkg.version}"`), 'Cargo.lock debe tener la versión nueva');
   const fallback = appJs.match(/let APP_VERSION = '([0-9.]+)'/);
   assert.ok(fallback && fallback[1] === pkg.version, 'APP_VERSION de app.js debe coincidir');
-  assert.equal(pkg.version, '0.14.1');
+  assert.equal(pkg.version, '0.14.2');
 });
 
 test('el backend valida entradas y no expone open_path arbitrario', () => {
@@ -118,7 +118,7 @@ test('el backend valida entradas y no expone open_path arbitrario', () => {
 });
 
 test('no hay archivos sueltos sospechosos en src/ (solo frontend estático esperado)', () => {
-  const allowed = new Set(['index.html', 'styles.css', 'utils.js', 'i18n.js', 'tauri-bridge.js', 'app.js', 'assets']);
+  const allowed = new Set(['index.html', 'styles.css', 'utils.js', 'i18n.js', 'tauri-bridge.js', 'cat.js', 'app.js', 'assets']);
   const entries = readdirSync(join(root, 'src'));
   for (const e of entries) assert.ok(allowed.has(e), `archivo inesperado en src/: ${e}`);
   // Tamaño total razonable para el frontend

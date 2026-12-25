@@ -96,260 +96,363 @@
 
   <div class="fp-bd" id="fp-bd"></div>
 
-  <!-- ── Panel: Configuración ───────────────────────────────────────── -->
-  <aside class="fpanel" id="fp-cfg" role="dialog" data-i18n-aria="settings">
-    <div class="pnl-hdr">
-      <div class="pnl-ttl" data-i18n="settings">Configuración</div>
-      <button class="pnl-x" type="button" data-close-panels aria-label="Cerrar">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="pnl-body" id="cfg-body">
-
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="language">Idioma / Language</div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="languageLabel">Idioma</div>
-          <select class="si" id="s-lang">
-            <option value="es">Español</option>
-            <option value="en">English</option>
-          </select>
-        </div>
+  <!-- ── Modal: Configuración (centrado, con pestañas como Crimson.Hov) ── -->
+  <div class="mo cfg-overlay" id="mo-cfg">
+    <div class="modal config-modal-card" role="dialog" aria-modal="true" aria-labelledby="cfg-modal-title" tabindex="-1">
+      <div class="config-close-sticky">
+        <button class="mx" type="button" data-close-modal="mo-cfg" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="cfg-head">
+        <h2 class="config-modal-title" id="cfg-modal-title" data-i18n="settings">Configuración</h2>
+        <span class="cfg-ver-badge" id="cfg-ver">AccessH v0.14.2</span>
+      </div>
+      <div class="tabs-edge" role="tablist" data-i18n-aria="settings">
+        <button class="tab-edge active" type="button" role="tab" data-cfg-tab="general" aria-selected="true"><span data-i18n="tabGeneral">General</span></button>
+        <button class="tab-edge" type="button" role="tab" data-cfg-tab="personalizacion" aria-selected="false"><span data-i18n="tabPersonalization">Personalización</span></button>
+        <button class="tab-edge" type="button" role="tab" data-cfg-tab="apariencia" aria-selected="false"><span data-i18n="tabAppearance">Apariencia</span></button>
+        <button class="tab-edge" type="button" role="tab" data-cfg-tab="about" aria-selected="false"><span data-i18n="tabAbout">Acerca de AccessH</span></button>
       </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="personalization">Personalización</div>
-        <div class="s-row s-col">
-          <div class="s-lbl" data-i18n="accentPresets">Colores rápidos</div>
-          <div class="preset-row" id="accent-presets">
-            <button type="button" class="preset" data-accent="#840000" style="--c:#840000" title="Rojo"></button>
-            <button type="button" class="preset" data-accent="#f5b301" style="--c:#f5b301" title="Amarillo"></button>
-            <button type="button" class="preset" data-accent="#9146ff" style="--c:#9146ff" title="Morado"></button>
-            <button type="button" class="preset" data-accent="#43b581" style="--c:#43b581" title="Verde"></button>
-            <button type="button" class="preset" data-accent="#4f9a2f" style="--c:#4f9a2f" title="Creeper"></button>
-            <button type="button" class="preset" data-accent="#ff4f9d" style="--c:#ff4f9d" title="Rosa"></button>
-            <button type="button" class="preset" data-accent="#3b82f6" style="--c:#3b82f6" title="Azul"></button>
-            <button type="button" class="preset" data-accent="#a0522d" style="--c:#a0522d" title="Marrón"></button>
-          </div>
-        </div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="accentColor">Color de acento</div>
-          <div class="inline-ctl">
-            <input type="color" class="cpick" id="s-ac" value="#840000" data-i18n-title="accentColor">
-            <input type="text" class="si si-hex" id="s-ac-hex" maxlength="7" spellcheck="false" value="#840000" data-i18n-title="accentHex" autocomplete="off">
-          </div>
-        </div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="accentHue">Tono</div>
-          <input type="range" class="slid" id="s-ac-hue" min="0" max="359" step="1" value="0" data-i18n-title="accentHue">
-        </div>
-        <div class="s-row s-col">
-          <div class="s-lbl" data-i18n="colorProfile">Perfil de color</div>
-          <select class="si si-full" id="s-profile">
-            <option value="original">Original</option>
-            <option value="midnight">Midnight</option>
-            <option value="amethyst">Amethyst</option>
-            <option value="rosewood">Rosewood</option>
-            <option value="ember">Ember</option>
-            <option value="forest">Forest</option>
-            <option value="abyss">Abyss</option>
-            <option value="amber">Amber</option>
-            <option value="creeper">Creeper</option>
-          </select>
-          <div class="s-desc" id="profile-desc"></div>
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="uiBrightness">Brillo de la interfaz</div><div class="s-desc" id="bright-lbl">100%</div></div>
-          <input type="range" class="slid" id="s-brightness" min="60" max="140" step="1" value="100" data-i18n-title="uiBrightness">
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="bgColor">Color de fondo</div><div class="s-desc" id="bg-color-desc"></div></div>
-          <div class="inline-ctl">
-            <input type="color" class="cpick" id="s-bg" value="#0d0d0d" data-i18n-title="bgColor">
-            <button class="sbtn s icon-btn" id="s-bg-reset" type="button" data-i18n-title="useProfileBg" data-i18n-aria="useProfileBg">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="background">Fondo</div>
-        <div class="seg" id="bg-mode-seg" role="group" data-i18n-aria="background">
-          <button type="button" data-bgmode="solid" data-i18n="bgSolid">Sólido</button>
-          <button type="button" data-bgmode="image" data-i18n="bgImage">Imagen</button>
-          <button type="button" data-bgmode="translucent" data-i18n="bgTranslucent">Translúcido</button>
-        </div>
-        <p class="s-desc seg-desc" id="bg-mode-desc"></p>
-        <div id="bg-image-block" class="bg-block">
-          <div class="bg-pick-row">
-            <div class="bg-prev" id="bg-prev"><span data-i18n="noImage">Sin imagen</span></div>
-            <div class="bg-pick-btns">
-              <button type="button" class="sbtn p" id="bg-pick" data-i18n="chooseImage">Elegir imagen…</button>
-              <button type="button" class="sbtn s" id="bg-clear" data-i18n="removeImage">Quitar</button>
+      <div class="cfg-panel">
+        <!-- ══ Pestaña: General ═══════════════════════════════════════ -->
+        <div class="cfg-pane tab-pane" data-cfg-pane="general" role="tabpanel">
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="language">Idioma / Language</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="languageLabel">Idioma</div><div class="s-desc" data-i18n="languageDesc">Se aplica al momento y se recuerda para la próxima vez.</div></div>
+              <select class="si" id="s-lang">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+              </select>
             </div>
           </div>
-          <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
-        </div>
-        <div id="bg-opts" class="bg-block">
-          <div class="s-row" id="bg-image-bright-row">
-            <div><div class="s-lbl" data-i18n="bgImageBrightness">Brillo de la imagen</div><div class="s-desc" id="bgimg-bright-lbl">100%</div></div>
-            <input type="range" class="slid" id="s-bgimg-bright" min="20" max="150" step="1" value="100" data-i18n-title="bgImageBrightness">
+
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="globalShortcut">Atajo global</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="showHide">Mostrar / ocultar</div><div class="s-desc" data-i18n="hotkeyHint">Ej: Alt+Space</div></div>
+              <input type="text" class="si si-hk" id="s-hk" value="Alt+Space" readonly data-no-drag>
+            </div>
           </div>
-          <div class="s-row">
-            <div><div class="s-lbl" data-i18n="bgTransparency">Transparencia</div><div class="s-desc" id="bg-trans-lbl">12%</div></div>
-            <input type="range" class="slid" id="s-bg-trans" min="0" max="85" step="1" value="12" data-i18n-title="bgTransparency">
+
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="startup">Inicio</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="startWithWindows">Iniciar con Windows</div><div class="s-desc" data-i18n="startWithWindowsDesc">Crea una tarea al iniciar sesión con el retraso indicado.</div></div>
+              <button class="tog" id="s-au" type="button" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="startMinimized">Iniciar minimizado</div><div class="s-desc" data-i18n="startMinimizedDesc">Arranca oculto en la bandeja del sistema.</div></div>
+              <button class="tog" id="s-mn" type="button" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="startDelay">Retraso inicio (seg.)</div></div>
+              <div class="inline-ctl">
+                <input type="number" class="si si-num" id="s-dl" value="120" min="0" max="600">
+                <button class="sbtn s icon-btn" id="s-dl-refresh" type="button" data-i18n-title="refreshTaskTip" data-i18n-aria="refreshTaskTip">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="s-row">
-            <div><div class="s-lbl" data-i18n="bgBlur">Difuminado</div><div class="s-desc" id="bg-blur-lbl">8 px</div></div>
-            <input type="range" class="slid" id="s-bg-blur" min="0" max="24" step="1" value="8" data-i18n-title="bgBlur">
+
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="adsSection">Publicidad</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="hideAds">Ocultar publicidad</div><div class="s-desc" data-i18n="hideAdsDesc">Desactiva el gatito de donación y su menú de apoyo.</div></div>
+              <button class="tog" id="s-hide-ads" type="button" role="switch" aria-checked="false"></button>
+            </div>
           </div>
-          <p class="s-desc seg-desc" id="bg-blur-hint"></p>
-        </div>
-      </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="appearance">Apariencia</div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="animations">Animaciones</div><div class="s-desc" data-i18n="animationsDesc">Transiciones y efectos de movimiento</div></div>
-          <button class="tog on" id="s-anim" type="button" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="iconSize">Tamaño de íconos</div><div class="s-desc" id="size-lbl">64px</div></div>
-          <input type="range" class="slid" id="s-sz" min="40" max="96" value="64" data-i18n-title="iconSize">
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="borderThickness">Grosor de borde</div><div class="s-desc" id="bw-lbl">2px</div></div>
-          <input type="range" class="slid" id="s-bw" min="0" max="6" value="2" data-i18n-title="borderThickness">
-        </div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="showNames">Mostrar nombres</div>
-          <button class="tog on" id="s-nm" type="button" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="showBadges">Mostrar insignias de origen</div><div class="s-desc" data-i18n="showBadgesDesc">STEAM · EPIC · STORE · XBOX en cada app</div></div>
-          <button class="tog on" id="s-badges" type="button" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="hideBloatware">Ocultar bloatware</div><div class="s-desc" data-i18n="hideBloatwareDesc">Ocultar apps preinstaladas no deseadas al agregar</div></div>
-          <button class="tog on" id="s-hide-bloat" type="button" role="switch" aria-checked="true"></button>
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="gridAlignment">Alineación del grid</div><div class="s-desc" data-i18n="gridAlignmentDesc">Posición de íconos y carpetas</div></div>
-          <div class="align-group">
-            <button class="sbtn s albtn" data-align="left" type="button" data-i18n-title="alignLeft" data-i18n-aria="alignLeft"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="0" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="0" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
-            <button class="sbtn s albtn" data-align="center" type="button" data-i18n-title="alignCenter" data-i18n-aria="alignCenter"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="3" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="2" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
-            <button class="sbtn s albtn" data-align="right" type="button" data-i18n-title="alignRight" data-i18n-aria="alignRight"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="4" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="6" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="4" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="folderWindow">Ventana de carpeta</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="fwGridAlignment">Alineación del grid (carpeta)</div><div class="s-desc" data-i18n="fwGridAlignmentDesc">Posición de íconos dentro de la carpeta</div></div>
+              <div class="align-group">
+                <button class="sbtn s fwalbtn" data-fwalign="left" type="button" data-i18n-title="alignLeft" data-i18n-aria="alignLeft"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="0" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="0" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+                <button class="sbtn s fwalbtn" data-fwalign="center" type="button" data-i18n-title="alignCenter" data-i18n-aria="alignCenter"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="3" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="2" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+                <button class="sbtn s fwalbtn" data-fwalign="right" type="button" data-i18n-title="alignRight" data-i18n-aria="alignRight"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="4" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="6" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="4" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+              </div>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="colorIndicator">Indicador de color flotante</div><div class="s-desc" data-i18n="colorIndicatorDesc">Color en ventana flotante</div></div>
+              <select class="si si-auto" id="s-fw-color">
+                <option value="none" data-i18n="indNone">Ninguno</option>
+                <option value="border" data-i18n="indBorder">Borde</option>
+                <option value="dot" data-i18n="indDot">Punto</option>
+                <option value="header" data-i18n="indHeader">Fondo título</option>
+                <option value="windowbg" data-i18n="indWindowBg">Fondo de ventana</option>
+              </select>
+            </div>
+            <div class="s-row" id="fw-opacity-row">
+              <div><div class="s-lbl" data-i18n="windowBgOpacity">Opacidad del fondo</div><div class="s-desc" id="fw-opacity-lbl">18%</div></div>
+              <input type="range" class="slid" id="s-fw-opacity" min="0.03" max="0.6" step="0.01" value="0.18" data-i18n-title="windowBgOpacity">
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="fsColorIndicator">Indicador de color completo</div><div class="s-desc" data-i18n="fsColorIndicatorDesc">Color en pantalla completa</div></div>
+              <select class="si si-auto" id="s-fs-color">
+                <option value="none" data-i18n="indNone">Ninguno</option>
+                <option value="border" data-i18n="indBorder">Borde</option>
+                <option value="header" data-i18n="indHeader">Fondo título</option>
+                <option value="windowbg" data-i18n="indWindowBg">Fondo de ventana</option>
+              </select>
+            </div>
+            <div class="s-row" id="fs-opacity-row">
+              <div><div class="s-lbl" data-i18n="windowBgOpacity">Opacidad del fondo</div><div class="s-desc" id="fs-opacity-lbl">18%</div></div>
+              <input type="range" class="slid" id="s-fs-opacity" min="0.03" max="0.6" step="0.01" value="0.18" data-i18n-title="windowBgOpacity">
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="folderIconSize">Tamaño de íconos</div><div class="s-desc" id="fw-sz-lbl">64px</div></div>
+              <input type="range" class="slid" id="s-fw-sz" min="28" max="96" value="64" data-i18n-title="folderIconSize">
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="globalShortcut">Atajo global</div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="showHide">Mostrar / ocultar</div><div class="s-desc">Alt+Space</div></div>
-          <input type="text" class="si si-hk" id="s-hk" value="Alt+Space" readonly data-no-drag>
-        </div>
-      </div>
-
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="startup">Inicio</div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="startWithWindows">Iniciar con Windows</div>
-          <button class="tog" id="s-au" type="button" role="switch" aria-checked="false"></button>
-        </div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="startMinimized">Iniciar minimizado</div>
-          <button class="tog" id="s-mn" type="button" role="switch" aria-checked="false"></button>
-        </div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="startDelay">Retraso inicio (seg.)</div>
-          <div class="inline-ctl">
-            <input type="number" class="si si-num" id="s-dl" value="120" min="0" max="600">
-            <button class="sbtn s icon-btn" id="s-dl-refresh" type="button" data-i18n-title="refreshTaskTip" data-i18n-aria="refreshTaskTip">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            </button>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="folderPanelStyle">Estilo del panel de carpetas</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="folderBtnStyle">Distintivo de carpetas</div><div class="s-desc" data-i18n="folderBtnStyleDesc">Cómo se muestra el color en el botón de carpeta</div></div>
+              <select class="si si-auto" id="s-fold-btn-style">
+                <option value="dot" data-i18n="foldStyleDot">Punto</option>
+                <option value="border" data-i18n="foldStyleBorder">Borde</option>
+                <option value="fill" data-i18n="foldStyleFill">Relleno</option>
+              </select>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="folderWindow">Ventana de carpeta</div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="fwGridAlignment">Alineación del grid (carpeta)</div><div class="s-desc" data-i18n="fwGridAlignmentDesc">Posición de íconos dentro de la carpeta</div></div>
-          <div class="align-group">
-            <button class="sbtn s fwalbtn" data-fwalign="left" type="button" data-i18n-title="alignLeft" data-i18n-aria="alignLeft"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="0" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="0" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
-            <button class="sbtn s fwalbtn" data-fwalign="center" type="button" data-i18n-title="alignCenter" data-i18n-aria="alignCenter"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="3" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="2" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
-            <button class="sbtn s fwalbtn" data-fwalign="right" type="button" data-i18n-title="alignRight" data-i18n-aria="alignRight"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="4" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="6" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="4" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="assets">Assets</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="iconFolder">Carpeta de iconos</div><div class="apath" id="ap-lbl"></div></div>
+              <button class="sbtn s" id="btn-open-assets" type="button" data-i18n="open">Abrir</button>
+            </div>
+          </div>
+
+          <div class="cfg-actions">
+            <button class="sbtn s" id="btn-refresh-icons" type="button" data-i18n="refreshIcons">Refrescar íconos</button>
+            <button class="sbtn d" id="btn-quit" type="button" data-i18n="closeApp">Cerrar app</button>
           </div>
         </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="colorIndicator">Indicador de color flotante</div><div class="s-desc" data-i18n="colorIndicatorDesc">Color en ventana flotante</div></div>
-          <select class="si si-auto" id="s-fw-color">
-            <option value="none" data-i18n="indNone">Ninguno</option>
-            <option value="border" data-i18n="indBorder">Borde</option>
-            <option value="dot" data-i18n="indDot">Punto</option>
-            <option value="header" data-i18n="indHeader">Fondo título</option>
-            <option value="windowbg" data-i18n="indWindowBg">Fondo de ventana</option>
-          </select>
-        </div>
-        <div class="s-row" id="fw-opacity-row">
-          <div><div class="s-lbl" data-i18n="windowBgOpacity">Opacidad del fondo</div><div class="s-desc" id="fw-opacity-lbl">18%</div></div>
-          <input type="range" class="slid" id="s-fw-opacity" min="0.03" max="0.6" step="0.01" value="0.18" data-i18n-title="windowBgOpacity">
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="fsColorIndicator">Indicador de color completo</div><div class="s-desc" data-i18n="fsColorIndicatorDesc">Color en pantalla completa</div></div>
-          <select class="si si-auto" id="s-fs-color">
-            <option value="none" data-i18n="indNone">Ninguno</option>
-            <option value="border" data-i18n="indBorder">Borde</option>
-            <option value="header" data-i18n="indHeader">Fondo título</option>
-            <option value="windowbg" data-i18n="indWindowBg">Fondo de ventana</option>
-          </select>
-        </div>
-        <div class="s-row" id="fs-opacity-row">
-          <div><div class="s-lbl" data-i18n="windowBgOpacity">Opacidad del fondo</div><div class="s-desc" id="fs-opacity-lbl">18%</div></div>
-          <input type="range" class="slid" id="s-fs-opacity" min="0.03" max="0.6" step="0.01" value="0.18" data-i18n-title="windowBgOpacity">
-        </div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="folderIconSize">Tamaño de íconos</div><div class="s-desc" id="fw-sz-lbl">64px</div></div>
-          <input type="range" class="slid" id="s-fw-sz" min="28" max="96" value="64" data-i18n-title="folderIconSize">
-        </div>
-      </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="folderPanelStyle">Estilo del panel de carpetas</div>
-        <div class="s-row">
-          <div><div class="s-lbl" data-i18n="folderBtnStyle">Distintivo de carpetas</div><div class="s-desc" data-i18n="folderBtnStyleDesc">Cómo se muestra el color en el botón de carpeta</div></div>
-          <select class="si si-auto" id="s-fold-btn-style">
-            <option value="dot" data-i18n="foldStyleDot">Punto</option>
-            <option value="border" data-i18n="foldStyleBorder">Borde</option>
-            <option value="fill" data-i18n="foldStyleFill">Relleno</option>
-          </select>
-        </div>
-      </div>
+        <!-- ══ Pestaña: Personalización ══════════════════════════════ -->
+        <div class="cfg-pane tab-pane" data-cfg-pane="personalizacion" role="tabpanel" hidden>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="accentColor">Color de acento</div>
+            <div class="s-row s-col">
+              <div class="s-lbl" data-i18n="accentPresets">Colores rápidos</div>
+              <div class="preset-row" id="accent-presets">
+                <button type="button" class="preset" data-accent="#840000" style="--c:#840000" title="Rojo"></button>
+                <button type="button" class="preset" data-accent="#f5b301" style="--c:#f5b301" title="Amarillo"></button>
+                <button type="button" class="preset" data-accent="#9146ff" style="--c:#9146ff" title="Morado"></button>
+                <button type="button" class="preset" data-accent="#43b581" style="--c:#43b581" title="Verde"></button>
+                <button type="button" class="preset" data-accent="#4f9a2f" style="--c:#4f9a2f" title="Creeper"></button>
+                <button type="button" class="preset" data-accent="#ff4f9d" style="--c:#ff4f9d" title="Rosa"></button>
+                <button type="button" class="preset" data-accent="#3b82f6" style="--c:#3b82f6" title="Azul"></button>
+                <button type="button" class="preset" data-accent="#a0522d" style="--c:#a0522d" title="Marrón"></button>
+              </div>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="accentColor">Color de acento</div><div class="s-desc" data-i18n="accentColorDesc">Elige un color o escribe su valor hexadecimal.</div></div>
+              <div class="inline-ctl">
+                <input type="color" class="cpick" id="s-ac" value="#840000" data-i18n-title="accentColor">
+                <input type="text" class="si si-hex" id="s-ac-hex" maxlength="7" spellcheck="false" value="#840000" data-i18n-title="accentHex" autocomplete="off">
+              </div>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="accentHue">Tono del color de acento</div><div class="s-desc" data-i18n="accentHueDesc">Conserva la saturación y luminosidad del acento actual.</div></div>
+              <input type="range" class="slid" id="s-ac-hue" min="0" max="359" step="1" value="0" data-i18n-title="accentHue">
+            </div>
+          </div>
 
-      <div class="s-sec">
-        <div class="s-ttl" data-i18n="assets">Assets</div>
-        <div class="s-row">
-          <div class="s-lbl" data-i18n="iconFolder">Carpeta de iconos</div>
-          <button class="sbtn s" id="btn-open-assets" type="button" data-i18n="open">Abrir</button>
-        </div>
-        <div class="apath" id="ap-lbl"></div>
-      </div>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="colorSurfaces">Color y superficies</div>
+            <div class="s-row s-col">
+              <div class="s-lbl" data-i18n="colorProfile">Perfil de color</div>
+              <select class="si si-full" id="s-profile">
+                <option value="original">Original</option>
+                <option value="midnight">Midnight</option>
+                <option value="amethyst">Amethyst</option>
+                <option value="rosewood">Rosewood</option>
+                <option value="ember">Ember</option>
+                <option value="forest">Forest</option>
+                <option value="abyss">Abyss</option>
+                <option value="amber">Amber</option>
+                <option value="creeper">Creeper</option>
+              </select>
+              <div class="s-desc" id="profile-desc"></div>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="uiBrightness">Brillo de la interfaz</div><div class="s-desc" id="bright-lbl">100%</div></div>
+              <input type="range" class="slid" id="s-brightness" min="60" max="140" step="1" value="100" data-i18n-title="uiBrightness">
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="bgColor">Color de fondo</div><div class="s-desc" id="bg-color-desc"></div></div>
+              <div class="inline-ctl">
+                <input type="color" class="cpick" id="s-bg" value="#0d0d0d" data-i18n-title="bgColor">
+                <button class="sbtn s icon-btn" id="s-bg-reset" type="button" data-i18n-title="useProfileBg" data-i18n-aria="useProfileBg">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
 
-      <div class="cfg-footer">
-        <button class="sbtn s" id="btn-about" type="button">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
-          <span data-i18n="aboutButton">Acerca de AccessH</span>
-        </button>
-        <div class="cfg-footer-row">
-          <button class="sbtn s" id="btn-refresh-icons" type="button" data-i18n="refreshIcons">Refrescar íconos</button>
-          <button class="sbtn d" id="btn-quit" type="button" data-i18n="closeApp">Cerrar app</button>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="background">Fondo</div>
+            <div class="seg" id="bg-mode-seg" role="group" data-i18n-aria="background">
+              <button type="button" data-bgmode="solid" data-i18n="bgSolid">Sólido</button>
+              <button type="button" data-bgmode="image" data-i18n="bgImage">Imagen</button>
+              <button type="button" data-bgmode="translucent" data-i18n="bgTranslucent">Translúcido</button>
+            </div>
+            <p class="s-desc seg-desc" id="bg-mode-desc"></p>
+            <div id="bg-image-block" class="bg-block">
+              <div class="bg-pick-row">
+                <div class="bg-prev" id="bg-prev"><span data-i18n="noImage">Sin imagen</span></div>
+                <div class="bg-pick-btns">
+                  <button type="button" class="sbtn p" id="bg-pick" data-i18n="chooseImage">Elegir imagen…</button>
+                  <button type="button" class="sbtn s" id="bg-clear" data-i18n="removeImage">Quitar</button>
+                </div>
+              </div>
+              <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+            </div>
+            <div id="bg-opts" class="bg-block">
+              <div class="s-row" id="bg-image-bright-row">
+                <div><div class="s-lbl" data-i18n="bgImageBrightness">Brillo de la imagen</div><div class="s-desc" id="bgimg-bright-lbl">100%</div></div>
+                <input type="range" class="slid" id="s-bgimg-bright" min="20" max="150" step="1" value="100" data-i18n-title="bgImageBrightness">
+              </div>
+              <div class="s-row">
+                <div><div class="s-lbl" data-i18n="bgTransparency">Transparencia</div><div class="s-desc" id="bg-trans-lbl">12%</div></div>
+                <input type="range" class="slid" id="s-bg-trans" min="0" max="85" step="1" value="12" data-i18n-title="bgTransparency">
+              </div>
+              <div class="s-row">
+                <div><div class="s-lbl" data-i18n="bgBlur">Difuminado</div><div class="s-desc" id="bg-blur-lbl">8 px</div></div>
+                <input type="range" class="slid" id="s-bg-blur" min="0" max="24" step="1" value="8" data-i18n-title="bgBlur">
+              </div>
+              <p class="s-desc seg-desc" id="bg-blur-hint"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ Pestaña: Apariencia ═══════════════════════════════════ -->
+        <div class="cfg-pane tab-pane" data-cfg-pane="apariencia" role="tabpanel" hidden>
+          <div class="s-sec">
+            <div class="s-ttl" data-i18n="appearance">Apariencia</div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="animations">Animaciones</div><div class="s-desc" data-i18n="animationsDesc">Transiciones y efectos de movimiento</div></div>
+              <button class="tog on" id="s-anim" type="button" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="iconSize">Tamaño de íconos</div><div class="s-desc" id="size-lbl">64px</div></div>
+              <input type="range" class="slid" id="s-sz" min="40" max="96" value="64" data-i18n-title="iconSize">
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="borderThickness">Grosor de borde</div><div class="s-desc" id="bw-lbl">2px</div></div>
+              <input type="range" class="slid" id="s-bw" min="0" max="6" value="2" data-i18n-title="borderThickness">
+            </div>
+            <div class="s-row">
+              <div class="s-lbl" data-i18n="showNames">Mostrar nombres</div>
+              <button class="tog on" id="s-nm" type="button" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="showBadges">Mostrar insignias de origen</div><div class="s-desc" data-i18n="showBadgesDesc">STEAM · EPIC · STORE · XBOX en cada app</div></div>
+              <button class="tog on" id="s-badges" type="button" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="hideBloatware">Ocultar bloatware</div><div class="s-desc" data-i18n="hideBloatwareDesc">Ocultar apps preinstaladas no deseadas al agregar</div></div>
+              <button class="tog on" id="s-hide-bloat" type="button" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="s-row">
+              <div><div class="s-lbl" data-i18n="gridAlignment">Alineación del grid</div><div class="s-desc" data-i18n="gridAlignmentDesc">Posición de íconos y carpetas</div></div>
+              <div class="align-group">
+                <button class="sbtn s albtn" data-align="left" type="button" data-i18n-title="alignLeft" data-i18n-aria="alignLeft"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="0" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="0" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+                <button class="sbtn s albtn" data-align="center" type="button" data-i18n-title="alignCenter" data-i18n-aria="alignCenter"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="3" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="2" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+                <button class="sbtn s albtn" data-align="right" type="button" data-i18n-title="alignRight" data-i18n-aria="alignRight"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="4" y="0" width="8" height="2" rx="1" fill="currentColor"/><rect x="6" y="4" width="6" height="2" rx="1" fill="currentColor"/><rect x="4" y="8" width="8" height="2" rx="1" fill="currentColor"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ Pestaña: Acerca de AccessH ════════════════════════════ -->
+        <div class="cfg-pane tab-pane about-tab" data-cfg-pane="about" role="tabpanel" hidden>
+          <section class="about-hero">
+            <div class="about-glow" aria-hidden="true"></div>
+            <div class="about-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.2 21 7.2v9.6L12 21.8 3 16.8V7.2z" stroke="currentColor" stroke-width="1.4" fill="rgba(var(--ac-rgb),.16)"/><path d="M8.6 7.6v8.8M15.4 7.6v8.8M8.6 12h6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="about-brand-text">
+              <span class="about-eyebrow" data-i18n="aboutEyebrow">Sobre AccessH</span>
+              <h2 id="about-title">Access<span>H</span></h2>
+              <p data-i18n="aboutTagline">Tu lanzador de aplicaciones, rápido, ligero y a tu estilo.</p>
+              <div class="about-meta">
+                <span class="about-chip accent" id="about-version">v0.14.2</span>
+                <span class="about-chip" data-i18n="aboutCreatedBy">Creado por Hovilden</span>
+                <span class="about-chip" data-i18n="aboutStack">Tauri 2 + Rust</span>
+                <span class="about-chip" data-i18n="aboutIndependent">Proyecto independiente</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="about-section">
+            <p class="about-desc" data-i18n="aboutDesc">AccessH reúne todas tus aplicaciones…</p>
+          </section>
+
+          <section class="about-section about-creator-card">
+            <img class="about-avatar" src="assets/hovilden.webp" alt="Hovilden" draggable="false">
+            <div class="about-creator-text">
+              <span class="about-eyebrow" data-i18n="aboutCreator">Creador</span>
+              <h3 data-i18n="aboutCreatorName">Hovilden</h3>
+              <p data-i18n="aboutCreatorDesc">AccessH es un proyecto personal…</p>
+            </div>
+          </section>
+
+          <section class="about-section">
+            <div class="about-h" data-i18n="aboutLinks">Enlaces</div>
+            <div class="about-links">
+              <a class="about-link" href="https://github.com/Hovilden/AccessH" data-external="https://github.com/Hovilden/AccessH">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+                <span data-i18n="linkGitHub">GitHub</span>
+              </a>
+              <a class="about-link" href="https://github.com/Hovilden/AccessH/releases" data-external="https://github.com/Hovilden/AccessH/releases">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span data-i18n="linkReleases">Novedades y descargas</span>
+              </a>
+              <a class="about-link" href="https://linktr.ee/hovil" data-external="https://linktr.ee/hovil">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                <span data-i18n="linkLinktree">linktr.ee/hovil</span>
+              </a>
+              <a class="about-link" href="https://ko-fi.com/hovilden" data-external="https://ko-fi.com/hovilden" data-i18n-title="linkKofiTitle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                <span data-i18n="linkKofi">Ko-fi</span>
+              </a>
+              <a class="about-link" href="https://www.paypal.com/paypalme/hovilden" data-external="https://www.paypal.com/paypalme/hovilden" data-i18n-title="linkPaypalTitle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span data-i18n="linkPaypal">PayPal</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="about-section">
+            <div class="about-h" data-i18n="aboutNews">Novedades de la versión</div>
+            <ul class="about-news" id="about-news"></ul>
+          </section>
+
+          <section class="about-section">
+            <div class="about-h" data-i18n="aboutShortcuts">Atajos de teclado</div>
+            <div class="about-keys" id="about-shortcuts"></div>
+          </section>
+
+          <section class="about-section about-legal">
+            <div class="about-acc" id="about-terms"></div>
+            <div class="about-acc" id="about-disclaimer"></div>
+          </section>
+
+          <footer class="about-footer">
+            <span id="about-footer-text">AccessH · Creado por Hovilden · Proyecto independiente</span>
+            <button class="sbtn s" id="about-open-log" type="button" data-i18n="openLog">Abrir registro de errores</button>
+          </footer>
         </div>
       </div>
-      <div class="cfg-ver"><span id="cfg-ver">AccessH v0.14.1</span><span data-i18n="footerNote">AccessH · Launcher ligero para Windows</span></div>
     </div>
-  </aside>
+  </div>
+
 
   <!-- ── Panel: Carpetas ────────────────────────────────────────────── -->
   <aside class="fpanel" id="fp-fold" role="dialog" data-i18n-aria="folders">
@@ -505,90 +608,6 @@
     </div>
   </div>
 
-  <!-- ── Modal: Acerca de AccessH ───────────────────────────────────── -->
-  <div class="mo" id="mo-about">
-    <div class="modal about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
-      <button class="mx about-close" type="button" data-close-modal="mo-about" aria-label="Cerrar">✕</button>
-
-      <section class="about-hero">
-        <div class="about-glow" aria-hidden="true"></div>
-        <div class="about-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.2 21 7.2v9.6L12 21.8 3 16.8V7.2z" stroke="currentColor" stroke-width="1.4" fill="rgba(var(--ac-rgb),.16)"/><path d="M8.6 7.6v8.8M15.4 7.6v8.8M8.6 12h6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </div>
-        <div class="about-brand-text">
-          <span class="about-eyebrow" data-i18n="aboutEyebrow">Sobre AccessH</span>
-          <h2 id="about-title">Access<span>H</span></h2>
-          <p data-i18n="aboutTagline">Tu lanzador de aplicaciones, rápido, ligero y a tu estilo.</p>
-          <div class="about-meta">
-            <span class="about-chip accent" id="about-version">v0.14.1</span>
-            <span class="about-chip" data-i18n="aboutCreatedBy">Creado por Hovilden</span>
-            <span class="about-chip" data-i18n="aboutStack">Tauri 2 + Rust</span>
-            <span class="about-chip" data-i18n="aboutIndependent">Proyecto independiente</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="about-section">
-        <p class="about-desc" data-i18n="aboutDesc">AccessH reúne todas tus aplicaciones…</p>
-      </section>
-
-      <section class="about-section about-creator-card">
-        <img class="about-avatar" src="assets/hovilden.webp" alt="Hovilden" draggable="false">
-        <div class="about-creator-text">
-          <span class="about-eyebrow" data-i18n="aboutCreator">Creador</span>
-          <h3 data-i18n="aboutCreatorName">Hovilden</h3>
-          <p data-i18n="aboutCreatorDesc">AccessH es un proyecto personal…</p>
-        </div>
-      </section>
-
-      <section class="about-section">
-        <div class="about-h" data-i18n="aboutLinks">Enlaces</div>
-        <div class="about-links">
-          <a class="about-link" href="https://github.com/Hovilden/AccessH" data-external="https://github.com/Hovilden/AccessH">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
-            <span data-i18n="linkGitHub">GitHub</span>
-          </a>
-          <a class="about-link" href="https://github.com/Hovilden/AccessH/releases" data-external="https://github.com/Hovilden/AccessH/releases">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-i18n="linkReleases">Novedades y descargas</span>
-          </a>
-          <a class="about-link" href="https://linktr.ee/hovil" data-external="https://linktr.ee/hovil">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-            <span data-i18n="linkLinktree">linktr.ee/hovil</span>
-          </a>
-          <a class="about-link" href="https://ko-fi.com/hovilden" data-external="https://ko-fi.com/hovilden" data-i18n-title="linkKofiTitle">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-            <span data-i18n="linkKofi">Ko-fi</span>
-          </a>
-          <a class="about-link" href="https://www.paypal.com/paypalme/hovilden" data-external="https://www.paypal.com/paypalme/hovilden" data-i18n-title="linkPaypalTitle">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span data-i18n="linkPaypal">PayPal</span>
-          </a>
-        </div>
-      </section>
-
-      <section class="about-section">
-        <div class="about-h" data-i18n="aboutNews">Novedades de la versión</div>
-        <ul class="about-news" id="about-news"></ul>
-      </section>
-
-      <section class="about-section">
-        <div class="about-h" data-i18n="aboutShortcuts">Atajos de teclado</div>
-        <div class="about-keys" id="about-shortcuts"></div>
-      </section>
-
-      <section class="about-section about-legal">
-        <div class="about-acc" id="about-terms"></div>
-        <div class="about-acc" id="about-disclaimer"></div>
-      </section>
-
-      <footer class="about-footer">
-        <span id="about-footer-text">AccessH · Creado por Hovilden · Proyecto independiente</span>
-        <button class="sbtn s" id="about-open-log" type="button" data-i18n="openLog">Abrir registro de errores</button>
-      </footer>
-    </div>
-  </div>
-
   <!-- ── Barra multiselección ───────────────────────────────────────── -->
   <div id="mbar">
     <span class="mb-txt"><strong id="mc">0</strong> <span data-i18n="selectedShort">sel.</span></span>
@@ -611,6 +630,7 @@
 <script src="utils.js"></script>
 <script src="i18n.js"></script>
 <script src="tauri-bridge.js"></script>
+<script src="cat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

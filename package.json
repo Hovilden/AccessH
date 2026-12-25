@@ -1,6 +1,6 @@
 {
   "name": "accessh",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "description": "AccessH - Launcher moderno y ligero para Windows (Tauri 2 + Rust)",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "start": "tauri dev",
     "build": "tauri build",
     "build-portable": "tauri build --no-bundle",
-    "check": "node --check src/utils.js && node --check src/i18n.js && node --check src/tauri-bridge.js && node --check src/app.js && node --test",
+    "check": "node --check src/utils.js && node --check src/i18n.js && node --check src/tauri-bridge.js && node --check src/cat.js && node --check src/app.js && node --test",
     "test": "node --test",
     "tauri": "tauri"
   },

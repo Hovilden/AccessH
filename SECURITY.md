@@ -2,7 +2,7 @@
 
 AccessH es un lanzador **local** para Windows. No tiene cuentas, servidores
 propios, telemetría ni conexiones de red entrantes. Este documento resume el
-modelo de seguridad de la versión **0.14.1** y cómo reportar problemas.
+modelo de seguridad de la versión **0.14.2** y cómo reportar problemas.
 
 ## Reportar una vulnerabilidad
 
@@ -24,7 +24,7 @@ un parche lo antes posible.
   lograra ejecutarse dentro de la webview, el daño está acotado por las
   defensas siguientes.
 
-## Defensas en 0.14.1
+## Defensas en 0.14.2
 
 | Área | Medida |
 |---|---|
@@ -37,6 +37,7 @@ un parche lo antes posible.
 | Datos persistentes | `save_data` exige un objeto JSON con `apps`/`folders`/`settings` y tamaño máximo de 32 MB; la escritura es atómica (temporal + rename). |
 | Registro | `log_error` limpia caracteres de control, acota a 2000 caracteres por línea y rota `accessh-error.log` al superar 512 KB. |
 | DevTools | La feature `devtools` ya no se compila en release: no hay F12 ni Inspeccionar en la versión distribuida (solo en builds debug). |
+| Gatito de donación | El SVG y la animación van incluidos en `src/cat.js` (no se descarga nada de internet). Su menú solo abre los enlaces oficiales de Ko-fi y PayPal mediante `open_external_url` (validación http/https); el ajuste "Ocultar publicidad" lo desactiva por completo y no se muestra sobre modales. |
 | Escapado | Todo texto dinámico pasa por `esc()` (escapa `& < > " '`). Las imágenes solo se aceptan si son `data:image/...`; los colores se normalizan a `#rrggbb` o `transparent`. |
 | Imágenes del usuario | Las portadas, iconos y fondos se decodifican con `createImageBitmap`, se redimensionan en canvas y se recomprimen antes de guardarse; nunca se guardan rutas arbitrarias ni HTML/SVG del usuario. |
 | Instancia única | `tauri-plugin-single-instance` evita ejecuciones duplicadas y trae la ventana existente al frente. |

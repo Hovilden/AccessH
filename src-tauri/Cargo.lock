@@ -4,7 +4,7 @@ version = 3
 
 [[package]]
 name = "accessh"
-version = "0.14.1"
+version = "0.14.2"
 dependencies = [
  "app-launcher",
  "base64 0.22.1",

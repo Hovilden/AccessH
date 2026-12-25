@@ -67,7 +67,7 @@ test('las claves dinámicas (perfil, términos, noticias) existen', () => {
     assert.ok(`disc${n}Title` in I18N.es && `disc${n}Body` in I18N.es);
     assert.ok(`disc${n}Title` in I18N.en && `disc${n}Body` in I18N.en);
   }
-  for (let n = 1; n <= 7; n++) {
+  for (let n = 1; n <= 9; n++) {
     assert.ok(`news${n}` in I18N.es && `news${n}` in I18N.en);
   }
 });

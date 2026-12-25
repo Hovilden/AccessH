@@ -42,7 +42,12 @@ conservan sus propias licencias y avisos de copyright:
    Licencia MIT. Sistema de detección de aplicaciones instaladas, extracción
    de iconos y lanzamiento de apps en Windows.
 
-7. Marcas y servicios mencionados
+7. Gatito de donación (SVG y animación)
+   El dibujo SVG y los datos de animación del gatito provienen del archivo
+   gatito-animado-mejorado.html, aportado por el autor del proyecto
+   (Hovilden), y se incluyen en src/cat.js con su permiso. No son de terceros.
+
+8. Marcas y servicios mencionados
    Windows, Microsoft Store, Xbox, Steam, Epic Games y cualquier otra marca o
    servicio mencionado son propiedad de sus respectivos titulares. AccessH no
    está afiliado, patrocinado ni respaldado por ellos.
