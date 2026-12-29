@@ -107,8 +107,11 @@ pub fn save_bounds(dir: &Path, b: &Bounds) {
 }
 
 /// `%APPDATA%\accessh` (Roaming). En otros SO, el equivalente de `data_dir`.
-/// La variable `ACCESSH_DATA_DIR` permite redirigirla (pruebas o portable).
+/// Solo en compilaciones debug la variable `ACCESSH_DATA_DIR` puede redirigirla
+/// (pruebas aisladas); la build release la ignora para que el ejecutable
+/// elevado no pueda ser desviado por variables de entorno.
 pub fn data_dir(base: PathBuf) -> PathBuf {
+    #[cfg(debug_assertions)]
     if let Ok(dir) = std::env::var("ACCESSH_DATA_DIR") {
         let dir = dir.trim();
         if !dir.is_empty() {

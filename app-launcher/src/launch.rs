@@ -309,8 +309,9 @@ fn launch_shortcut(lnk: &str, as_admin: bool, extra_args: &str) -> bool {
     } else {
         Path::new(&target).parent().map(|p| p.to_path_buf()).unwrap_or_default()
     };
-    launch_exe(&target, &all_args, &cwd, as_admin, lnk);
-    true
+    // Devolver el resultado real del lanzamiento (antes se devolvía `true`
+    // siempre, aunque el .lnk no se pudiera abrir).
+    launch_exe(&target, &all_args, &cwd, as_admin, lnk)
 }
 
 /// Lanza varias apps en orden.

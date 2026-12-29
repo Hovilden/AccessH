@@ -6,31 +6,35 @@ instalado (Menú Inicio, Registro, Steam, Epic Games, Microsoft Store, Xbox),
 lo organiza en un grid con carpetas y funciones, y lo abre con un clic, con un
 atajo global o desde la bandeja del sistema.
 
-> Versión actual: **0.14.5** — ver [CAMBIOS_0.14.5.md](./CAMBIOS_0.14.5.md),
-> [CAMBIOS_0.14.4.md](./CAMBIOS_0.14.4.md), [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md),
-> [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md) y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
+> Versión actual: **0.15.0** — ver [CAMBIOS_0.15.0.md](./CAMBIOS_0.15.0.md),
+> [CAMBIOS_0.14.5.md](./CAMBIOS_0.14.5.md), [CAMBIOS_0.14.4.md](./CAMBIOS_0.14.4.md),
+> [CAMBIOS_0.14.3.md](./CAMBIOS_0.14.3.md), [CAMBIOS_0.14.2.md](./CAMBIOS_0.14.2.md)
+> y [CAMBIOS_0.14.1.md](./CAMBIOS_0.14.1.md).
 
 ![AccessH](docs/screenshots/main.png)
 
-## Novedades principales de 0.14.5
+## Novedades principales de 0.15.0
 
-- **Esquinas nativas sin doble borde**: se quitó el redondeo CSS de la ventana;
-  ahora la redondea Windows 11 de forma nativa (igual que Crimson.Hov), sin la
-  cuña transparente ni el doble arco que aparecían en las esquinas. Al abrir
-  configuración las esquinas siguen redondeadas.
-- **Configuración al estilo Crimson.Hov**: modal de 640 px con radio 8 px,
-  pestañas tipo carpeta fundidas con tarjetas planas (radio 6 px), títulos
-  blancos de 15 px, toggles compactos 32×18, segmentados con pulgar deslizante
-  del acento, deslizadores con relleno de acento y pulgar blanco, y barras de
-  desplazamiento en píldora con el color de acento.
-- **Barra de desplazamiento contenida**: el contenido de la pestaña se desplaza
-  en su propio contenedor debajo de las pestañas; la barra queda dentro del
-  modal, lejos de las esquinas y del botón de cerrar, también al tamaño mínimo
-  de ventana (700×460).
-- **Base 0.14.4**: fondo translúcido continuo (~50 fps con fondos animados),
-  ajuste de Rendimiento del fondo (Fluido / Equilibrado / Ahorro), capturas
-  BitBlt + DIB optimizadas, parallax a 60 fps, gatito de donación y
-  transparencia inmediata.
+- **Ventana fantasma corregida**: al ocultar, minimizar (Win+D / Win+M), cerrar
+  o salir con el fondo translúcido activo ya no queda el marco de la ventana
+  pintado sobre el escritorio. Se porta la corrección definitiva de
+  Crimson.Hov 0.98.2 (suspender capturas antes de ocultar, no tocar WDA sobre
+  una ventana oculta y ocultar también el controller de WebView2) más el
+  apagado diferido de la exclusión de Crimson.Hov 0.98.0.
+- **Ventana transparente más robusta**: se elimina la carrera entre
+  activaciones (warm → live), se atiende el pedido pendiente al cambiar de modo
+  o blur, y las respuestas "suspended" ya no tocan el DOM.
+- **Seguridad reforzada**: solo se lanzan apps guardadas y destinos permitidos
+  (rutas absolutas, carpetas del shell conocidas, steam://rungameid/<id> y
+  com.epicgames.launcher://apps/…), enlaces externos limitados a **https** y
+  dominios oficiales, CSP más estricta con cabeceras COOP/CORP/Permissions-Policy,
+  validación profunda de los datos guardados y ACCESSH_DATA_DIR solo en debug.
+- **Estabilidad**: el atajo global anterior no se pierde si el nuevo está
+  ocupado, los accesos directos (.lnk) devuelven el resultado real al lanzar y
+  se corrigieron carreras del fondo translúcido.
+- **Base 0.14.5/0.14.4**: fondo translúcido continuo, ajuste de rendimiento,
+  configuración al estilo Crimson.Hov con esquinas nativas de Windows 11 y
+  barra de desplazamiento contenida.
 
 ## Funciones
 
@@ -75,9 +79,9 @@ Los instaladores se publican en
 
 | Archivo | Descripción |
 |---|---|
-| `AccessH_0.14.5_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
-| `AccessH_0.14.5_x64_en-US.msi` | Instalador MSI (Windows Installer) |
-| `AccessH_0.14.5_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
+| `AccessH_0.15.0_x64-setup.exe` | Instalador NSIS (recomendado, perMachine) |
+| `AccessH_0.15.0_x64_en-US.msi` | Instalador MSI (Windows Installer) |
+| `AccessH_0.15.0_portable.zip` | Versión portable (`AccessH.exe` + `assets/`, sin instalador) |
 | `SHA256SUMS.txt` | Hashes SHA-256 de los archivos anteriores |
 
 > AccessH pide privilegios de administrador al ejecutarse (igual que la
@@ -128,8 +132,9 @@ AccessH/
 ├─ tests/                Pruebas de Node (utilidades, i18n, seguridad estática)
 ├─ docs/screenshots/     Capturas para el README
 ├─ SECURITY.md           Modelo de seguridad
-├─ CAMBIOS_0.14.5.md     Notas de la versión actual
-├─ CAMBIOS_0.14.4.md     Notas de versiones anteriores
+├─ CAMBIOS_0.15.0.md     Notas de la versión actual
+├─ CAMBIOS_0.14.5.md     Notas de versiones anteriores
+├─ CAMBIOS_0.14.4.md
 ├─ CAMBIOS_0.14.3.md
 ├─ CAMBIOS_0.14.2.md
 ├─ CAMBIOS_0.14.1.md

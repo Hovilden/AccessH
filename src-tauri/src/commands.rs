@@ -11,6 +11,7 @@ use crate::{autostart, debug_log, hotkey, storage, tray, window};
 use app_launcher::launch::LaunchRequest;
 use app_launcher::DetectedApp;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 use tauri::async_runtime::spawn_blocking;
 use tauri::{AppHandle, Emitter, Manager};
@@ -18,6 +19,27 @@ use tauri_plugin_dialog::DialogExt;
 
 fn st(app: &AppHandle) -> tauri::State<'_, AppState> {
     app.state::<AppState>()
+}
+
+/// Rutas de lanzamiento que el usuario tiene guardadas en su launcher
+/// (`apps[].exePath`, en minúsculas). `launch_app`/`launch_multiple` solo
+/// aceptan destinos de esta lista: una webview comprometida no puede lanzar un
+/// ejecutable arbitrario que no esté en los datos del usuario.
+fn known_launch_targets(app: &AppHandle) -> HashSet<String> {
+    let s = st(app);
+    let data = s.data.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut set = HashSet::new();
+    if let Some(apps) = data.get("apps").and_then(|v| v.as_array()) {
+        for a in apps {
+            if let Some(p) = a.get("exePath").and_then(|v| v.as_str()) {
+                let p = p.trim();
+                if !p.is_empty() {
+                    set.insert(p.to_lowercase());
+                }
+            }
+        }
+    }
+    set
 }
 
 fn apps_json(apps: &Option<Vec<DetectedApp>>) -> Value {
@@ -153,8 +175,13 @@ pub async fn extract_icon(
     force: Option<bool>,
 ) -> Option<String> {
     let main = icon_path.clone().filter(|s| !s.is_empty()).or(exe_path.filter(|s| !s.is_empty()))?;
-    if main.len() > security::MAX_PATH_LEN {
+    if security::validate_icon_source(&main).is_err() {
         return None;
+    }
+    if let Some(ip) = icon_path.as_deref().filter(|s| !s.is_empty()) {
+        if security::validate_icon_source(ip).is_err() {
+            return None;
+        }
     }
     let s = st(&app);
     if !force.unwrap_or(false) {
@@ -221,6 +248,10 @@ pub async fn launch_app(app: AppHandle, exe_path: String, as_admin: Option<bool>
             return false;
         }
     };
+    if !known_launch_targets(&app).contains(&clean.to_lowercase()) {
+        debug_log::log_line(&st(&app).data_dir, "launch_app rechazado: destino fuera de las apps guardadas");
+        return false;
+    }
     if let Err(e) = security::validate_extra_args(&args) {
         debug_log::log_line(&st(&app).data_dir, &format!("launch_app rechazado: {e}"));
         return false;
@@ -243,12 +274,17 @@ pub async fn launch_multiple(app: AppHandle, items: Vec<LaunchRequest>) -> bool 
         debug_log::log_line(&st(&app).data_dir, "launch_multiple rechazado: lote inválido");
         return false;
     }
+    let known = known_launch_targets(&app);
     let mut clean = Vec::with_capacity(items.len());
     for it in items {
         let Ok(path) = security::validate_launch_path(&it.exe_path) else {
             debug_log::log_line(&st(&app).data_dir, "launch_multiple rechazado: ruta inválida");
             return false;
         };
+        if !known.contains(&path.to_lowercase()) {
+            debug_log::log_line(&st(&app).data_dir, "launch_multiple rechazado: destino fuera de las apps guardadas");
+            return false;
+        }
         if security::validate_extra_args(&it.extra_args).is_err() {
             debug_log::log_line(&st(&app).data_dir, "launch_multiple rechazado: argumentos inválidos");
             return false;
@@ -270,7 +306,7 @@ pub async fn open_file_dialog(app: AppHandle) -> Value {
         .set_title("Seleccionar aplicación")
         .add_filter("Aplicaciones", &["exe", "lnk"])
         .add_filter("Scripts", &["bat", "cmd", "ps1"])
-        .add_filter("Todos", &["*"]);
+        .add_filter("Utilidades", &["msc", "cpl", "url"]);
     if let Some(w) = window::main_window(&app) {
         dialog = dialog.set_parent(&w);
     }
@@ -280,11 +316,16 @@ pub async fn open_file_dialog(app: AppHandle) -> Value {
     let file_path = path.to_string_lossy().to_string();
     let file_name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let lower = file_name.to_lowercase();
-    let name = [".exe", ".lnk", ".bat", ".cmd", ".ps1"]
+    // Solo se aceptan los mismos formatos que AccessH sabe lanzar (el diálogo
+    // tiene un filtro "Todos"; si el usuario elige otra cosa, no se agrega).
+    let ext = [".exe", ".lnk", ".bat", ".cmd", ".ps1", ".msc", ".cpl", ".url"]
         .iter()
-        .find(|ext| lower.ends_with(*ext))
-        .map(|ext| file_name[..file_name.len() - ext.len()].to_string())
-        .unwrap_or(file_name);
+        .find(|ext| lower.ends_with(*ext));
+    let Some(ext) = ext else { return Value::Null };
+    if security::validate_launch_path(&file_path).is_err() {
+        return Value::Null;
+    }
+    let name = file_name[..file_name.len() - ext.len()].to_string();
     let fp = file_path.clone();
     let icon = spawn_blocking(move || app_launcher::icons::extract_icon(Some(&fp), None)).await.ok().flatten();
     json!({ "filePath": file_path, "name": name, "icon": icon })

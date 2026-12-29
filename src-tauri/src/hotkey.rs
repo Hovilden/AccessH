@@ -1,8 +1,13 @@
 //! Atajo global para mostrar/ocultar AccessH.
 
 use crate::window;
+use std::sync::Mutex;
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+/// Último atajo registrado correctamente (normalizado). Sirve para no perder el
+/// atajo anterior si el nuevo es inválido o está ocupado por otra app.
+static CURRENT: Mutex<String> = Mutex::new(String::new());
 
 /// Convierte el texto generado por el campo de atajo del frontend (`Ctrl+Alt+K`, `Alt+ `, `Super+ArrowUp`…)
 /// al formato que entiende el plugin (`Ctrl+Alt+KeyK`-compatible).
@@ -33,20 +38,38 @@ pub fn normalize(hk: &str) -> String {
     parts.join("+")
 }
 
-/// Reemplaza el atajo registrado. Devuelve `false` si el texto no es válido o el atajo está ocupado.
+/// Reemplaza el atajo registrado. Devuelve `false` si el texto no es válido o
+/// el atajo está ocupado. Primero intenta registrar el nuevo; solo si funciona
+/// da de baja el anterior, así un intento fallido no deja la app sin atajo.
 pub fn register(app: &AppHandle, hotkey: &str) -> bool {
+    let new = normalize(hotkey);
+    let mut current = CURRENT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let gs = app.global_shortcut();
-    let _ = gs.unregister_all();
-    let hk = hotkey.trim();
-    if hk.is_empty() {
+    if new.is_empty() {
+        if !current.is_empty() {
+            let _ = gs.unregister(current.as_str());
+            current.clear();
+        }
         return true;
     }
-    gs.on_shortcut(normalize(hk).as_str(), |app, _shortcut, event| {
-        if event.state == ShortcutState::Pressed {
-            window::toggle_main(app);
-        }
-    })
-    .is_ok()
+    if *current == new {
+        return true; // ya está registrado con el mismo atajo
+    }
+    let ok = gs
+        .on_shortcut(new.as_str(), |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                window::toggle_main(app);
+            }
+        })
+        .is_ok();
+    if !ok {
+        return false;
+    }
+    if !current.is_empty() {
+        let _ = gs.unregister(current.as_str());
+    }
+    *current = new;
+    true
 }
 
 #[cfg(test)]

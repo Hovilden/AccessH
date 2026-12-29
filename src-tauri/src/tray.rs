@@ -1,6 +1,7 @@
 //! Ícono y menú de la bandeja del sistema.
 
 use crate::state::AppState;
+use crate::translucent::{self, MAIN_LABEL};
 use crate::window;
 use std::sync::atomic::Ordering;
 use tauri::image::Image;
@@ -22,9 +23,20 @@ fn load_icon<'a>(app: &'a App, assets: &std::path::Path) -> Option<Image<'a>> {
     app.default_window_icon().cloned()
 }
 
+/// Salida explícita ("Salir" de la bandeja o botón "Cerrar app").
+///
+/// Suspende la captura del fondo translúcido, oculta el controller de WebView2
+/// y la ventana, y recién entonces termina el proceso. No se llama
+/// `SetWindowDisplayAffinity(WDA_NONE)` sobre una ventana oculta, así que no
+/// queda recuadro fantasma (Crimson.Hov 0.98.2).
 pub fn quit(app: &AppHandle) {
     if let Some(st) = app.try_state::<AppState>() {
         st.quitting.store(true, Ordering::SeqCst);
+    }
+    if let Some(w) = window::main_window(app) {
+        translucent::suspend_window(app, MAIN_LABEL);
+        let _ = w.as_ref().hide();
+        let _ = w.hide();
     }
     app.exit(0);
 }

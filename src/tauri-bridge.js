@@ -55,7 +55,7 @@
     'set-autostart': ['set_autostart', (enable, delay) => ({ enable: !!enable, delay })],
     'update-hotkey': ['update_hotkey', (hotkey) => ({ hotkey: hotkey || '' })],
     'translucent-capture-set-active': ['translucent_capture_set_active', (label, active) => ({ label: label || 'main', active: !!active })],
-    'translucent-capture-frame': ['translucent_capture_frame', (label, x, y, width, height, scale, blur) => ({ label: label || 'main', x, y, width, height, scale, blur })],
+    'translucent-capture-frame': ['translucent_capture_frame', (label, x, y, width, height, scale, blur, force) => ({ label: label || 'main', x, y, width, height, scale, blur, force: !!force })],
     'open-external-url': ['open_external_url', (url) => ({ url })],
     'open-assets-folder': ['open_assets_folder', () => ({})],
     'open-error-log': ['open_error_log', () => ({})],
@@ -94,7 +94,7 @@
 
   async function openExternal(url) {
     const target = String(url || '').trim();
-    if (!/^https?:\/\//i.test(target)) return false;
+    if (!/^https:\/\//i.test(target)) return false;
     try {
       await invokeCmd('open_external_url', { url: target });
       return true;

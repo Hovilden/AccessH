@@ -36,7 +36,7 @@
   const css = (k, v) => document.documentElement.style.setProperty(k, v);
 
   // ── 1. Constantes y estado ────────────────────────────────────────────────
-  let APP_VERSION = '0.14.5';
+  let APP_VERSION = '0.15.0';
   let LANG = localStorage.getItem('accessh-lang') === 'en' ? 'en' : 'es';
   const t = (key) => tr(LANG, key);
 
@@ -393,6 +393,13 @@
     // seguidas sin cambiar se aplica una pausa mínima (~22 ms) para no encender
     // la CPU. Si algo se mueve detrás (fondo animado), se captura sin pausa.
     let lastFrameDone = 0, unchangedStreak = 0;
+    // Apagado diferido de WDA (como Crimson.Hov 0.98.0+): se espera 250 ms y
+    // se cancela si la ventana se vuelve a activar enseguida, así una
+    // activación vieja nunca apaga la exclusión de la nueva. El token
+    // `activeOwner` identifica a la activación dueña actual.
+    let releaseTimer = null;
+    let ownerSeq = 0;
+    let activeOwner = 0;
 
     function clearImg() {
       const el = $('tb-img');
@@ -400,10 +407,25 @@
       lastLeft = null; lastTop = null;
     }
 
+    function scheduleRelease() {
+      if (activeOwner !== 0) return;
+      if (releaseTimer) clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(() => {
+        releaseTimer = null;
+        if (activeOwner !== 0) return;
+        inv('translucent-capture-set-active', 'main', false).catch(() => {});
+      }, 250);
+    }
+
+    function cancelPendingRelease() {
+      if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+    }
+
     function release() {
       if (!excluded) return;
       excluded = false;
-      inv('translucent-capture-set-active', 'main', false).catch(() => {});
+      activeOwner = 0;
+      scheduleRelease();
     }
 
     function applyPosition() {
@@ -435,21 +457,29 @@
 
     async function ensureExcluded(my) {
       if (excluded) return true;
+      cancelPendingRelease();
+      const token = ++ownerSeq;
+      activeOwner = token;
       let ok = false;
       try { ok = await inv('translucent-capture-set-active', 'main', true); } catch (_) { ok = false; }
+      const stillOwner = activeOwner === token;
       if (my !== gen) {
-        if (!excluded) inv('translucent-capture-set-active', 'main', false).catch(() => {});
+        // Esta activación ya no es la actual: solo se suelta si nadie más
+        // reclamó la ventana mientras tanto.
+        if (stillOwner) { activeOwner = 0; scheduleRelease(); }
         return false;
       }
-      if (!ok) return false;
+      if (!ok) {
+        if (stillOwner) { activeOwner = 0; scheduleRelease(); }
+        return false;
+      }
       excluded = true;
       return true;
     }
 
     // Próximo intervalo según el ajuste "Rendimiento del fondo":
-    //  - high ("Fluido"): sin pausa mientras el fondo cambia (~30 fps reales,
-    //    limitado por la tubería GDI+IPC+decodificación); si no cambia, se
-    //    sondea cada ~20 ms con respuestas mínimas (sin base64 ni IPC pesado).
+    //  - high ("Fluido"): sin pausa mientras el fondo cambia; si no cambia, se
+    //    sondea cada ~22 ms con respuestas mínimas (sin base64 ni IPC pesado).
     //  - balanced ("Equilibrado"): ~10 capturas/s en reposo.
     //  - low ("Ahorro"): ~4 capturas/s en reposo.
     // Al mover/redimensionar (boost) todos pasan a capturar sin pausa.
@@ -491,6 +521,7 @@
       if (mode === 'off') return;
       if (busy) { pending = true; return; }
       clearTimeout(timer); timer = null;
+      pending = false;
       capture(gen);
     }
 
@@ -510,14 +541,22 @@
             const sx = window.screenX, sy = window.screenY;
             const iw = window.innerWidth, ih = window.innerHeight;
             const blur = U.clampInt((D.settings || {}).bgBlur, 0, 24, 8);
-            const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1, blur);
+            // Si no hay imagen que conservar (primer fotograma o tras reactivar),
+            // se pide la captura completa aunque el escritorio no haya cambiado.
+            const imgBefore = $('tb-img');
+            const hasImage = !!(imgBefore && imgBefore.getAttribute('src'));
+            const next = await inv('translucent-capture-frame', 'main', rect.left, rect.top, rect.width, rect.height, window.devicePixelRatio || 1, blur, !hasImage);
             if (my === gen && next && (mode === 'live' || mode === 'warm')) {
-              if (next.unchanged && !next.img) {
+              if (next.suspended) {
+                // La ventana se está ocultando o está minimizada: no tocar el
+                // DOM; se sigue sondeando por si se vuelve a mostrar enseguida.
+                sawUnchanged = true;
+              } else if (next.unchanged && !next.img) {
                 // El escritorio de atrás no cambió: no se decodifica ni se toca
                 // la imagen; solo se actualiza la referencia de posición.
                 sawUnchanged = true;
                 const el = $('tb-img');
-                if (el) {
+                if (el && el.getAttribute('src')) {
                   baseLeft = next.left; baseTop = next.top;
                   capX = sx; capY = sy; capW = iw; capH = ih;
                   lastLeft = null; lastTop = null;
@@ -554,8 +593,12 @@
         unchangedStreak = sawUnchanged ? unchangedStreak + 1 : 0;
         lastFrameDone = performance.now();
         busy = false;
+        // Si mientras tanto empezó otra activación (modo, blur, warm→live),
+        // el pedido que quedó pendiente se atiende con la generación actual;
+        // antes se perdía y el fondo podía quedarse sin actualizar.
+        if (my === gen) scheduleNext();
+        else if (mode !== 'off' && pending) requestFrame();
       }
-      if (my === gen) scheduleNext();
     }
 
     async function begin(kind) {
@@ -568,7 +611,7 @@
         if (my === gen) mode = 'off';
         return;
       }
-      if (my !== gen) return;
+      if (my !== gen || mode !== kind) return;
       loopStart = performance.now();
       if (kind === 'live') startGeometryLoop();
       capture(my);
@@ -603,9 +646,11 @@
       if (flag) {
         if (mode === 'live') return;
         const now = performance.now();
-        if (mode === 'warm') {
+        if (mode === 'warm' && excluded) {
           // Upgrade inmediato: la exclusión y la primera captura ya están
-          // listas; se muestra ya mismo y se refresca en segundo plano.
+          // listas; se muestra ya mismo y se refresca en segundo plano. Si la
+          // exclusión todavía no estaba lista se hace un begin('live') normal
+          // (antes se cancelaba la exclusión recién pedida).
           const my = ++gen;
           mode = 'live';
           clearTimeout(warmTimeout); warmTimeout = null;
@@ -1682,7 +1727,7 @@
   function isLocalPath(p) {
     if (!p) return false;
     const l = p.toLowerCase();
-    if (l.startsWith('shell:') || l.startsWith('steam://') || l.startsWith('com.epicgames://')) return false;
+    if (l.startsWith('shell:') || l.startsWith('steam://') || l.startsWith('com.epicgames.launcher://')) return false;
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(p)) return false;
     if (l.endsWith('.msc') || l.endsWith('.cpl')) return false;
     return true;
@@ -2382,7 +2427,7 @@
     const news = $('about-news');
     if (news) {
       news.innerHTML = '';
-      for (let i = 1; i <= 12; i++) {
+      for (let i = 1; i <= 13; i++) {
         const li = document.createElement('li');
         li.textContent = t('news' + i);
         news.appendChild(li);

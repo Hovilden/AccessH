@@ -35,10 +35,18 @@ test('CSP estricta: sin eval, sin orígenes remotos, object-src none', () => {
   assert.equal(csp['object-src'], "'none'");
   assert.equal(csp['base-uri'], "'self'");
   assert.equal(csp['default-src'], "'self'");
+  assert.equal(csp['worker-src'], "'none'");
+  assert.equal(csp['frame-src'], "'none'");
+  assert.equal(csp['media-src'], "'none'");
+  assert.equal(csp['manifest-src'], "'none'");
   const flat = JSON.stringify(csp);
   assert.ok(!flat.includes('unsafe-eval'), 'no debe permitirse unsafe-eval');
   assert.ok(!/https?:\/\/(?!ipc\.localhost)/.test(flat), 'la CSP no debe permitir orígenes remotos');
   assert.equal(conf.app.security.headers['X-Content-Type-Options'], 'nosniff');
+  assert.equal(conf.app.security.headers['Cross-Origin-Opener-Policy'], 'same-origin');
+  assert.equal(conf.app.security.headers['Cross-Origin-Resource-Policy'], 'same-origin');
+  assert.match(conf.app.security.headers['Permissions-Policy'], /camera=\(\)/);
+  assert.ok(html.includes('<meta name="referrer" content="no-referrer">'), 'referrer no-referrer en el documento');
 });
 
 test('ventana transparente y sin frame nativo (para esquinas redondeadas y translúcido)', () => {
@@ -80,7 +88,8 @@ test('enlaces externos: todos https y abiertos por el comando validado', () => {
     assert.match(url, /^https:\/\//, `enlace no https: ${url}`);
   }
   assert.ok(bridgeJs.includes("open_external_url"));
-  assert.ok(bridgeJs.includes("/^https?:\\/\\//i"));
+  assert.ok(bridgeJs.includes("/^https:\\/\\//i"), 'el puente solo debe abrir https');
+  assert.ok(!bridgeJs.includes("/^https?:\\/\\//i"));
 });
 
 test('los recursos locales no dependen de internet (sin Google Fonts ni CDNs)', () => {
@@ -100,7 +109,7 @@ test('devtools no se habilita en release y el crate usa versión sincronizada', 
   assert.ok(cargoLock.includes(`name = "accessh"\nversion = "${pkg.version}"`), 'Cargo.lock debe tener la versión nueva');
   const fallback = appJs.match(/let APP_VERSION = '([0-9.]+)'/);
   assert.ok(fallback && fallback[1] === pkg.version, 'APP_VERSION de app.js debe coincidir');
-  assert.equal(pkg.version, '0.14.5');
+  assert.equal(pkg.version, '0.15.0');
 });
 
 test('el backend valida entradas y no expone open_path arbitrario', () => {
@@ -111,10 +120,52 @@ test('el backend valida entradas y no expone open_path arbitrario', () => {
   assert.ok(cmds.includes('open_external_url'));
   assert.ok(cmds.includes('security::validate_launch_path'));
   assert.ok(cmds.includes('security::validate_data'));
-  assert.ok(security.includes('javascript:') === false || security.includes('Solo se pueden abrir enlaces http o https'));
+  assert.ok(security.includes('Solo se pueden abrir enlaces https'));
+  assert.ok(security.includes('Dominio no permitido'));
   assert.ok(!lib.includes('commands::open_path'));
   assert.ok(lib.includes('tauri_plugin_single_instance'));
   assert.ok(lib.includes('translucent_capture_frame'));
+});
+
+test('ventana fantasma: captura suspendida y WDA solo con la ventana visible (Crimson.Hov 0.98.2)', () => {
+  const trans = read('src-tauri', 'src', 'translucent.rs');
+  const win = read('src-tauri', 'src', 'window.rs');
+  const tray = read('src-tauri', 'src', 'tray.rs');
+  assert.ok(trans.includes('pub suspended: bool'), 'BackdropFrame debe exponer suspended');
+  assert.ok(trans.includes('pub fn suspend_window'));
+  assert.ok(trans.includes('pub fn resume_window'));
+  assert.ok(trans.includes('SUSPENDED') && trans.includes('CAPTURING') && trans.includes('PENDING_EXCLUSION'));
+  assert.ok(trans.includes('CAPTURE_LOCK'), 'las capturas y los cambios de WDA deben serializarse');
+  assert.ok(trans.includes('IsWindowVisible') && trans.includes('IsIconic'), 'no se debe tocar WDA sobre ventana oculta/minimizada');
+  // La llamada a WDA_NONE debe estar después de la comprobación de visibilidad.
+  const offIdx = trans.indexOf('let affinity = if active { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };');
+  const visIdx = trans.indexOf('let visible = unsafe { IsWindowVisible(hwnd) }');
+  assert.ok(offIdx > 0 && visIdx > 0 && visIdx < offIdx, 'WDA_NONE debe ir precedido de la comprobación de visibilidad');
+  assert.ok(win.includes('translucent::suspend_window(app, MAIN_LABEL)'));
+  assert.ok(win.includes('translucent::resume_window(app, MAIN_LABEL)'));
+  assert.ok(win.includes('w.as_ref().hide()') && win.includes('w.as_ref().show()'), 'ocultar/mostrar también el controller WebView2');
+  assert.ok(tray.includes('translucent::suspend_window(app, MAIN_LABEL)'));
+  assert.ok(appJs.includes('next.suspended'), 'el frontend debe ignorar respuestas suspendidas');
+  assert.ok(appJs.includes('scheduleRelease'), 'el apagado de WDA debe ser diferido y cancelable');
+  assert.ok(appJs.includes('activeOwner'), 'una activación vieja no debe apagar la exclusión nueva');
+  assert.ok(bridgeJs.includes('force: !!force'), 'el puente debe reenviar force');
+  assert.ok(trans.includes('force: Option<bool>'));
+});
+
+test('endurecimiento: lanzamientos y enlaces validados, datos acotados y datos de usuario solo en debug', () => {
+  const cmds = read('src-tauri', 'src', 'commands.rs');
+  const sec = read('src-tauri', 'src', 'security.rs');
+  const store = read('src-tauri', 'src', 'storage.rs');
+  const launch = read('app-launcher', 'src', 'launch.rs');
+  assert.ok(cmds.includes('known_launch_targets'), 'solo se lanzan apps guardadas');
+  assert.ok(sec.includes('validate_icon_source'));
+  assert.ok(sec.includes('ALLOWED_EXTERNAL_HOSTS'));
+  assert.ok(sec.includes('is_allowed_shell_target') && sec.includes('is_allowed_game_uri'));
+  assert.ok(sec.includes('MAX_APPS') && sec.includes('MAX_FOLDERS'));
+  assert.ok(!/fn launch_shortcut[\s\S]*?launch_exe\(&target, &all_args, &cwd, as_admin, lnk\);\s*true/s.test(launch), 'launch_shortcut debe devolver el resultado real');
+  // ACCESSH_DATA_DIR solo debe aplicarse en builds debug.
+  const dataDir = store.slice(store.indexOf('pub fn data_dir'));
+  assert.ok(dataDir.includes('#[cfg(debug_assertions)]'), 'ACCESSH_DATA_DIR debe estar limitada a debug');
 });
 
 test('no hay archivos sueltos sospechosos en src/ (solo frontend estático esperado)', () => {

@@ -3,6 +3,7 @@
 
 use crate::state::AppState;
 use crate::storage::{self, Bounds};
+use crate::translucent::{self, MAIN_LABEL};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tauri::{
@@ -10,7 +11,7 @@ use tauri::{
 };
 
 pub fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
-    app.get_webview_window("main")
+    app.get_webview_window(MAIN_LABEL)
 }
 
 /// Trae la ventana al frente de verdad (portado de Crimson.Hov v0.97.1):
@@ -81,13 +82,24 @@ fn force_foreground(win: &WebviewWindow) {
 #[cfg(not(windows))]
 fn force_foreground(_win: &WebviewWindow) {}
 
-/// Muestra la ventana avisando antes al frontend (`window-will-show`) para que
-/// cierre la carpeta abierta, y la trae al frente.
+/// Muestra la ventana y la trae al frente.
+///
+/// v0.15.0 (portado de Crimson.Hov 0.98.1/0.98.2):
+/// - Se vuelve a mostrar también el controller de WebView2 (`w.as_ref().show()`):
+///   `WebviewWindow::show()` solo mostraba la ventana padre.
+/// - Recién con la ventana ya visible se levanta la suspensión del fondo
+///   translúcido (`resume_window`); si seguía capturando, eso vuelve a poner
+///   `WDA_EXCLUDEFROMCAPTURE` (Windows limpia la afinidad al ocultar) antes de
+///   que el frontend reanude las capturas.
+/// - Después se avisa al frontend (`window-will-show`) para que cierre la
+///   carpeta flotante y actualice su estado de visibilidad.
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = main_window(app) {
-        let _ = w.emit("window-will-show", ());
         let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.as_ref().show();
+        translucent::resume_window(app, MAIN_LABEL);
+        let _ = w.emit("window-will-show", ());
         force_foreground(&w);
         let _ = w.set_focus();
         if let Some(st) = app.try_state::<AppState>() {
@@ -96,9 +108,20 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
+/// Oculta la ventana principal sin cerrar el proceso (queda viva en la bandeja).
+///
+/// Orden importante para no dejar el recuadro fantasma de DWM en Windows 11
+/// 26300+: primero se suspende la captura del fondo translúcido (sin tocar WDA),
+/// después se oculta el controller de WebView2 y por último la ventana. El
+/// `translucent_capture_set_active(false)` diferido del frontend ya no puede
+/// llamar `WDA_NONE` sobre la ventana oculta (ver `translucent.rs`).
 pub fn hide_main(app: &AppHandle) {
     if let Some(w) = main_window(app) {
         save_bounds_now(&w);
+        translucent::suspend_window(app, MAIN_LABEL);
+        // Ocultar también el controller de WebView2: `win.hide()` solo ocultaba
+        // la ventana padre y el controller podía quedar pintado como fantasma.
+        let _ = w.as_ref().hide();
         let _ = w.hide();
     }
 }
@@ -189,17 +212,24 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
                 .try_state::<AppState>()
                 .map(|s| s.quitting.load(Ordering::SeqCst))
                 .unwrap_or(false);
-            save_bounds_now(&w);
             if !quitting {
                 api.prevent_close();
-                let _ = w.hide();
+                // Mismo camino que el botón X / bandeja: suspende la captura y
+                // oculta controller + ventana (antes ocultaba solo la ventana y
+                // podía quedar el marco fantasma).
+                hide_main(app);
+            } else {
+                save_bounds_now(&w);
             }
         }
         WindowEvent::Resized(_) => {
             if w.is_minimized().unwrap_or(false) {
-                // Minimizar desde el sistema (Win+↓, botón de la barra de tareas) → a la bandeja.
+                // Minimizar desde el sistema (Win+↓, Win+D, botón de la barra de
+                // tareas) → a la bandeja. Se suspende la captura antes de tocar
+                // la ventana y se oculta controller + ventana.
+                translucent::suspend_window(app, MAIN_LABEL);
                 let _ = w.unminimize();
-                let _ = w.hide();
+                hide_main(app);
             } else {
                 save_bounds_throttled(&w);
             }
